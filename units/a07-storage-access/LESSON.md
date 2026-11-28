@@ -100,11 +100,11 @@ User delegation SAS is recommended when you can use Entra identities. It elimina
 
 ## Worked example: IP firewall blocks even a valid SAS token
 
-You configure a storage account with `networkAcls.defaultAction: 'Deny'` and one IP rule allowing `203.0.113.0/24`. You create a valid SAS token for a blob in the account. A caller from IP address `198.51.100.5` tries to access the blob using the SAS token. The request is denied (403 Forbidden), even though the SAS token is valid and has the required permissions.
+You configure a storage account with IP firewall rules enabled and one IP rule allowing a specific range. You create a valid SAS token for a blob in the account. A caller from an IP address outside the allowed range tries to access the blob using the SAS token. The request is denied (403 Forbidden), even though the SAS token is valid and has the required permissions.
 
-This happens because both the network rules and the authorization must permit the request. The network security overview states: "Enabling firewall rules blocks all incoming requests by default. Requests are permitted only if they originate from a client or service that operates within a source that you specify." See <https://learn.microsoft.com/azure/storage/common/storage-network-security-overview>. The source IP address `198.51.100.5` does not match the allowed range `203.0.113.0/24`, so the request is blocked at the network layer.
+This happens because both the network rules and the authorization must permit the request. The network security overview states: "Enabling firewall rules blocks all incoming requests by default. Requests are permitted only if they originate from a client or service that operates within a source that you specify." See <https://learn.microsoft.com/azure/storage/common/storage-network-security-overview>. The source IP address does not match the allowed range, so the request is blocked at the network layer.
 
-A valid SAS token, Entra credentials, or account key does not bypass IP firewall rules. To allow the caller, you must add `198.51.100.5` (or its CIDR range) to `ipRules`, or use `bypass: 'AzureServices'` if the caller is a trusted Azure service. Network rules and authorization are independent layers: network rules control **which networks** can reach the account, and authorization controls **what operations** those callers can perform.
+A valid SAS token, Entra credentials, or account key does not bypass IP firewall rules. To allow the caller, you must add the caller's IP address or CIDR range to the firewall allow list, or exempt trusted Azure services if the caller is one. Network rules and authorization are independent layers: network rules control **which networks** can reach the account, and authorization controls **what operations** those callers can perform.
 
 **The plausible wrong reading.** You might expect that a valid SAS token or Entra credentials grants access regardless of the source IP address. That is not true. Both the network rules and the authorization must permit the request. A caller from a blocked IP receives 403 Forbidden even with valid authorization. Network rules and authorization are independent; both must permit the request.
 
@@ -148,7 +148,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 ## Check yourself
 
-1. **A storage account has `defaultAction: 'Deny'` and one IP rule allowing `203.0.113.0/24`. A request from `198.51.100.5` presents a valid SAS token signed with the account key. What happens?**
+1. **A storage account has IP firewall rules configured. A request from an allowed IP address presents a SAS token that expired yesterday. What happens?**
 2. **You create a service SAS for a blob container with `sp=rl` (read and list), `se=2026-12-31T23:59:59Z`, and no stored access policy. The SAS is leaked on day 10. What is the only way to revoke it before the expiry time?**
 3. **You have a storage account with `allowSharedKeyAccess: false`. You create a user delegation SAS for a blob. Does the SAS work?**
 4. **A service SAS has `si=policy1`. You delete the stored access policy `policy1` from the container. What happens to the SAS?**
@@ -157,7 +157,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 <details>
 <summary>Answers</summary>
 
-1. The request is denied (403 Forbidden). The IP firewall evaluates the source IP address before authentication. `198.51.100.5` does not match the allowed range `203.0.113.0/24`, so the request is blocked at the network layer. A valid SAS token does not bypass IP firewall rules. See <https://learn.microsoft.com/azure/storage/common/storage-network-security>.
+1. The request is denied (403 Forbidden). Both the network rules and the authorization must permit the request. The source IP passes the network rules, but the expired SAS fails authorization. Even though the caller is from an allowed IP, the request is denied because the token is no longer valid. See <https://learn.microsoft.com/azure/storage/common/storage-network-security>.
 2. Regenerate the account key the SAS was signed with (key1 or key2). This invalidates every SAS signed with that key, including the leaked token. Without a stored access policy, there is no other way to revoke a service SAS before its expiry. See <https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage>.
 3. Yes. User delegation SAS is signed with Entra credentials, not the account key, so it works when `allowSharedKeyAccess` is `false`. Account SAS and service SAS do not work when shared-key access is disabled. See <https://learn.microsoft.com/azure/storage/common/shared-key-authorization-prevent>.
 4. The SAS becomes invalid immediately. A service SAS that references a stored access policy inherits the policy's constraints. When you delete or modify the policy, the SAS no longer works. This is how you revoke a service SAS without regenerating the account key. See <https://learn.microsoft.com/rest/api/storageservices/define-stored-access-policy>.
@@ -167,7 +167,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 ## Takeaways
 
-- IP firewall rules restrict access by source IPv4 address or CIDR range. Set `defaultAction: 'Deny'` and add `ipRules` for allowed IPs. Use `bypass: 'AzureServices'` to allow trusted Azure services. IP rules are evaluated before authentication; a blocked IP receives 403 even with a valid SAS or Entra token.
+- IP firewall rules allow listed public IPv4 addresses or ranges. They only take effect once the default public network access rule denies other traffic. Trusted Azure services can be exempted. Both the network rules and the authorization must permit the request; a blocked IP receives 403 even with valid credentials.
 - Account SAS grants access across multiple storage services; service SAS grants access to a resource in one service. Both are signed with the account key and require `allowSharedKeyAccess: true`. User delegation SAS is Blob-only, signed with Entra credentials, and works when `allowSharedKeyAccess` is `false`.
 - Stored access policies apply only to service SAS. They define start time, expiry, and permissions, and enable revocation (delete or modify the policy to invalidate the SAS). Account SAS and user delegation SAS cannot reference stored access policies.
 - Key rotation order: switch clients to the secondary key (key2), regenerate the primary key (key1), switch clients to the new primary, then regenerate the secondary. This ensures one key remains valid at all times, avoiding service interruption. Regenerating the key clients are currently using before switching them causes immediate downtime.
