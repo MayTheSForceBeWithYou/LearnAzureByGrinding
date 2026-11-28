@@ -2,10 +2,10 @@
 # Invoke-LabAz is mocked; a throwing global `az` is installed first so CI never reaches the real CLI.
 BeforeAll {
     function global:az { throw 'TEST BUG: the real az was called' }
-    $root = $PSScriptRoot
-    while ($root -and -not (Test-Path (Join-Path $root 'lib/AzGrinding.psd1'))) { $root = Split-Path $root -Parent }
-    Import-Module (Join-Path $root 'scripts/lab/LabGuard.psm1') -Force
-    $script:Up = Join-Path $PSScriptRoot 'up.ps1'
+    $labDir = Split-Path $PSScriptRoot -Parent
+    Import-Module (Join-Path $labDir 'LabGuard.psm1') -Force
+    $script:ExDir = (Resolve-Path (Join-Path $labDir '../../units/a10-network-security/e03-evaluate-effective-security-rules')).Path
+    $script:Up = Join-Path $script:ExDir 'up.ps1'
     $script:LabEnv = [pscustomobject]@{ prefix = 'lagb'; location = 'eastus'; owner = 'n8' }
     $script:Tags = [ordered]@{
         course   = 'LearnAzureByGrinding'
@@ -49,7 +49,7 @@ Describe 'a10-e03 up.ps1 DeployTestVm overrides' {
         $deploy = Get-DeployArgs
         $deploy.Count | Should -BeGreaterThan 0
         $joined = $deploy -join ' '
-        $paramFile = Join-Path $PSScriptRoot 'up.bicepparam'
+        $paramFile = Join-Path $script:ExDir 'up.bicepparam'
         $firstParams = [array]::IndexOf($deploy, '--parameters')
         $firstParams | Should -BeGreaterThan -1
         $deploy[$firstParams + 1] | Should -Be $paramFile
