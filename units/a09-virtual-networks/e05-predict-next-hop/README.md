@@ -18,7 +18,7 @@ For each destination, name the **next hop type** (and IP if the hop is an applia
 
 ## Fixture 2 — peering list
 
-`fixtures/peering-list.json` is constructed in the shape of `az network vnet peering list`. Command reference: <https://learn.microsoft.com/cli/azure/network/vnet/peering#az-network-vnet-peering-list>. One side is `peeringState: Initiated`. Predict whether VM traffic flows across that peer, and why. Learn: the peering is not established until **both** sides are `Connected`. Source: <https://learn.microsoft.com/azure/virtual-network/virtual-network-manage-peering> (Requirements and constraints).
+`fixtures/peering-list.json` is constructed in the shape of `az network vnet peering list`. Command reference: <https://learn.microsoft.com/cli/azure/network/vnet/peering#az-network-vnet-peering-list>. One side is `peeringState: Initiated`. Predict whether VM traffic flows across that peer, and why. Learn: the peering is not established until **both** sides are `Connected`. Source: <https://learn.microsoft.com/azure/virtual-network/virtual-network-manage-peering> (Requirements and constraints). Fixture 1's Active VNetPeering route and fixture 2's `Initiated` peering are separate scenarios, not the same peering.
 
 ## Constraints
 

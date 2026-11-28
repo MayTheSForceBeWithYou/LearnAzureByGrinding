@@ -1943,7 +1943,7 @@ The short list is in the 0.3 changelog.
 
 ## 14. Changelog
 
-- 0.3.2 (28 November 2026): A09 empty-NSG ordering — A09 associates empty NSGs
+- 0.3.3 (28 November 2026): A09 empty-NSG ordering — A09 associates empty NSGs
   with subnets; custom `securityRules` wait until A10. A10 Bastion: Developer SKU
   is not available in East US (Learn bastion-sku-comparison Regional availability,
   checked 2026-11-28), so the drill is `r02-bastion-basic` and the optional costly
