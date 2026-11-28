@@ -6,6 +6,10 @@ Add a subnet to a VNet that already exists, and associate the given empty NSG. C
 
 NSG **rules** are A10. Every NSG in this unit is empty: default rules only, no `securityRules`.
 
+## Never both inline and child
+
+Never declare the same subnet both inline (`properties.subnets` on the VNet) and as a child `Microsoft.Network/virtualNetworks/subnets` resource in one template. This drill uses the child resource only.
+
 ## Rules
 
 Fresh copy via `scripts/rep.ps1`. You may consult `az --help` and Microsoft Learn. No live Azure. No hints.

@@ -14,9 +14,13 @@ Carve one `/16` virtual network into two subnets declared **inline** on the VNet
 - Location comes from `location`. Apply `tags: tags` (course set: `course`, `unit`, `exercise`, `expires`, `owner`).
 - Do not add a PSRule suppression.
 
-ARM's deployment-modes page warns that subnets are a rare case where a property and a child resource both exist: "For subnets, specify the values through the `subnets` property on the Microsoft.Network/virtualNetworks resource. Don't define the values through the child resource Microsoft.Network/virtualNetworks/subnets. As long as the subnets are defined on the virtual network, you can redeploy the virtual network and not lose the subnets." Redeploying a VNet **without** those inline subnets is the path that tries to remove them. Source: <https://learn.microsoft.com/azure/azure-resource-manager/templates/deployment-modes> (Incremental mode, the subnets warning).
+Two Learn pages disagree on the current API; quote each as written, do not blend them.
 
-The Bicep networking scenarios page now documents an API change: omitting `subnets` on a PUT no longer deletes existing subnets; an **empty** `subnets` array still does. Child subnets are the current Bicep recommendation for lifecycle, but **this exercise grades the inline `properties.subnets` shape** so you have felt the older ARM warning. Source: <https://learn.microsoft.com/azure/azure-resource-manager/bicep/scenarios-virtual-networks>.
+ARM deployment modes (Incremental mode, the subnets warning), verbatim: "For subnets, specify the values through the `subnets` property on the Microsoft.Network/virtualNetworks resource. Don't define the values through the child resource Microsoft.Network/virtualNetworks/subnets. As long as the subnets are defined on the virtual network, you can redeploy the virtual network and not lose the subnets." Source: <https://learn.microsoft.com/azure/azure-resource-manager/templates/deployment-modes>.
+
+Bicep virtual-network scenarios, verbatim: "Subnets should always be managed as child resources, and the subnets property should never be defined within the virtual network resource." And: "The Azure Virtual Network API is updated to allow modifications to virtual networks without requiring the inclusion of the subnet property in PUT requests. Previously, omitting the subnet property would result in the deletion of existing subnets. With the new behavior, if the subnet property isn't included in a PUT request, the existing subnets remain unchanged. Explicitly setting the subnet property to an empty value deletes all existing subnets, while providing specific subnet configurations creates or updates subnets accordingly." Source: <https://learn.microsoft.com/azure/azure-resource-manager/bicep/scenarios-virtual-networks>.
+
+This exercise grades the inline `properties.subnets` shape.
 
 ## Verify
 

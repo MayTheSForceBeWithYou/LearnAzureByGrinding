@@ -2,7 +2,7 @@
 
 ## Skill
 
-Declare a static Standard IPv4 public IP with course tags. Public IPs in this course appear only here and in the A10 r02 lab.
+Declare a static Standard IPv4 public IP with course tags. Public IPs in this course appear only here and in the A10 e03 lab.
 
 Learn, verbatim: "On September 30, 2025, Basic SKU public IPs were retired." Source: <https://learn.microsoft.com/azure/virtual-network/ip-services/public-ip-basic-upgrade-guidance>. Standard allocation is static.
 

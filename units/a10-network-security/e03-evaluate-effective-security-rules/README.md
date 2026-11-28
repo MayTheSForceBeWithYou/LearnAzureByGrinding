@@ -1,4 +1,4 @@
-# a10-e03-evaluate-effective-security-rules `[CLI]` `[PORTAL]` (S)
+# a10-e03-evaluate-effective-security-rules `[CLI]` `[PORTAL]` `[LAB]` (M)
 
 ## Goal
 
@@ -6,7 +6,7 @@ Fill in `Invoke-EvaluateEffectiveSecurityRules` so it lists the effective NSGs o
 
 > **This starter is supposed to fail its tests, on purpose.** A Bicep or ARM starter is valid and it compiles. A CLI/PowerShell drill starter is valid PowerShell and it parses. The resources, property changes, or commands you must write are not there yet, so the tests fail. There are no placeholder resources, and nothing to uncomment or delete to make the tests pass.
 
-These commands need a **running VM**, which costs money. To run this live, use the A10 r02 lab with `deployTestVm=true`. Tests mock `az`; CI never logs in.
+These commands need a **running VM**, which costs money. To run this live, use the A10 e03 lab with `deployTestVm=true`. Tests mock `az`; CI never logs in.
 
 ## Constraints
 
@@ -24,6 +24,39 @@ Required `ANSWER.md` headings (exact lines):
 ## Verify
 
 From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* work. `verify-all.ps1` is the author tool; an untouched starter is supposed to fail it.
+
+## Lab
+
+Optional. **Cost class:** Bastion Basic or Standard plus a Standard static public IP. Developer is not offered here: Learn's Developer region list does not include East US (checked 2026-11-28; East US 2 is listed), and course labs use East US. Source: <https://learn.microsoft.com/azure/bastion/bastion-sku-comparison> (Regional availability).
+
+`up.bicep` params: `bastionSku` allowed `Basic` / `Standard` (default **Basic**); `deployTestVm` default `false`. Basic and Standard add `AzureBastionSubnet` `/26` and a Standard static PIP. There is no location override in `up.bicep`; lab-up overlays `.lab-env.json` location. A connection test needs the VM (`deployTestVm=true`): Linux `Standard_B1s`, no public IP, SSH-key auth only, password auth off, empty NSGs on the NIC and subnet, auto-shutdown. You supply `sshPublicKey` at deploy time. Never commit a real key.
+
+**Cost class (East US, USD, Retail Prices API, queried 2026-11-28 21:04 UTC).** Month = 730 hours. Official pages: [Bastion](https://azure.microsoft.com/pricing/details/azure-bastion/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/), [Linux VMs](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Private Link](https://azure.microsoft.com/pricing/details/private-link/).
+
+Queries (all `currencyCode=USD`, `https://prices.azure.com/api/retail/prices?$filter=`):
+
+| What | `$filter` | Meter used | Rate |
+|---|---|---|---|
+| Bastion Gateway | `serviceName eq 'Azure Bastion' and contains(meterName,'Gateway') and armRegionName eq 'eastus'` | Basic Gateway $0.19/hour; Standard Gateway $0.29/hour; Standard Additional Gateway $0.14/hour | as listed |
+| Standard static PIP | `serviceName eq 'Virtual Network' and contains(meterName,'Standard IPv4') and armRegionName eq 'eastus'` | Standard IPv4 Static Public IP | $0.005/hour |
+| Linux B1s | `armSkuName eq 'Standard_B1s' and armRegionName eq 'eastus' and priceType eq 'Consumption'` | Virtual Machines BS Series | $0.0104/hour |
+| OS disk | `productName eq 'Standard HDD Managed Disks' and meterName eq 'S4 LRS Disk' and armRegionName eq 'eastus'` | S4 LRS Disk | $1.536/month (~$0.0021/hour) |
+| Private endpoint (context) | `contains(productName,'Private Link') and (armRegionName eq 'eastus' or armRegionName eq 'Global')` | Standard Private Endpoint (Global) | $0.01/hour |
+
+| Combination | Per hour | Per 730 h month |
+|---|---|---|
+| Basic + Standard static PIP | $0.195 | **~$142.35** |
+| Standard + Standard static PIP (base includes two instances) | $0.295 | **~$215.35** |
+| One 1-hour test session: Basic + PIP + B1s + S4 disk | **$0.2075** | — |
+| B1s Linux + S4 disk (add when `deployTestVm=true`, left running) | ~$0.0125 | ~$9.13 |
+
+One 1-hour test session arithmetic: `$0.19 + $0.005 + $0.0104 + ($1.536 / 730) = $0.19 + $0.005 + $0.0104 + $0.002104… = $0.2075`.
+
+Leaving Basic or Standard running costs about **$140–$220 a month plus the IP**. Tear down the same day: `pwsh -File ../../../scripts/lab/lab-down.ps1 -Path .`.
+
+**Nothing in this lab is assigned at subscription scope.** While it is up, only the course-tagged resource group is affected. A02's budget must already be in place for `lab-up`.
+
+Live deploy is `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path .` after `.lab-env.json` exists and the A02 budget is in place. `up.ps1` follows the C1 contract: LabGuard already refused a Deloitte/work tenant; it never runs `az login` or `az account set`; it honours `-WhatIf`; it throws on failure.
 
 <details>
 <summary>Hint</summary>

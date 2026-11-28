@@ -6,7 +6,7 @@ BeforeAll {
     $template = Get-CompiledTemplate -Directory $PSScriptRoot -Entry $manifest.Entry
 }
 
-Describe 'a10-r02-bastion-developer' {
+Describe 'a10-r02-bastion-basic' {
     It 'declares every resource type in ExpectResources' {
         Test-ExpectResources -Template $template -Types $manifest.ExpectResources | Should -BeNullOrEmpty
     }

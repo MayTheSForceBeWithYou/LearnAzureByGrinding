@@ -7,7 +7,7 @@ param location string = resourceGroup().location
 param tags object = {
   course: 'LearnAzureByGrinding'
   unit: 'a10-network-security'
-  exercise: 'a10-r02-bastion-developer'
+  exercise: 'a10-r02-bastion-basic'
   owner: 'n8'
   expires: '2026-12-31T00:00:00Z'
 }

@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-  Resource-group-scope up.ps1 for the A10 Bastion optional lab.
+  Resource-group-scope up.ps1 for the A10 e03 Bastion optional lab.
 .DESCRIPTION
   Contract (docs/AUTHORING-INFRA.md):
   - lab-up.ps1 calls: & up.ps1 -Context <ctx> -Tags <tags> -LabEnv <env> -WhatIf:<bool>
@@ -20,11 +20,11 @@ param(
 $ErrorActionPreference = 'Stop'
 if (-not (Get-Module LabGuard)) { throw 'up.ps1 runs only from scripts/lab/lab-up.ps1 (LabGuard is not loaded)' }
 
-$rgName = Get-LabResourceGroupName -Prefix $LabEnv.prefix -ExerciseId 'a10-r02-bastion-developer'
+$rgName = Get-LabResourceGroupName -Prefix $LabEnv.prefix -ExerciseId 'a10-e03-evaluate-effective-security-rules'
 $null = New-LabResourceGroup -Name $rgName -Location $LabEnv.location -Tags $Tags -WhatIf:$WhatIfPreference
 
 $paramFile = Join-Path $PSScriptRoot 'up.bicepparam'
-$tagsFile = Join-Path ([IO.Path]::GetTempPath()) ('lagb-a10-r02-tags-' + [guid]::NewGuid().ToString('n') + '.json')
+$tagsFile = Join-Path ([IO.Path]::GetTempPath()) ('lagb-a10-e03-tags-' + [guid]::NewGuid().ToString('n') + '.json')
 try {
     @{
         contentVersion = '1.0.0.0'
@@ -32,7 +32,7 @@ try {
             tags = @{ value = $Tags }
         }
     } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $tagsFile -Encoding utf8NoBOM -WhatIf:$false
-    $null = Start-LabDeployment -ResourceGroup $rgName -Name 'lagb-a10-r02-bastion' `
+    $null = Start-LabDeployment -ResourceGroup $rgName -Name 'lagb-a10-e03-bastion' `
         -TemplateFile (Join-Path $PSScriptRoot 'up.bicep') `
         -ParameterFile $paramFile `
         -Parameters @("@$tagsFile", "location=$($LabEnv.location)") `
@@ -40,5 +40,5 @@ try {
 } finally {
     Remove-Item -LiteralPath $tagsFile -Force -ErrorAction SilentlyContinue -WhatIf:$false
 }
-Write-Host "up.ps1: group '$rgName' $(if ($WhatIfPreference) { 'would deploy' } else { 'deployed' }) a10-r02-bastion-developer."
+Write-Host "up.ps1: group '$rgName' $(if ($WhatIfPreference) { 'would deploy' } else { 'deployed' }) a10-e03-evaluate-effective-security-rules."
 $null = $Context

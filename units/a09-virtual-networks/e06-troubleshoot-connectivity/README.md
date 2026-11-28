@@ -6,7 +6,7 @@ Fill in `Invoke-TroubleshootConnectivity` so it reads a NIC's effective routes a
 
 > **This starter is supposed to fail its tests, on purpose.** A Bicep or ARM starter is valid and it compiles. A CLI/PowerShell drill starter is valid PowerShell and it parses. The resources, property changes, or commands you must write are not there yet, so the tests fail. There are no placeholder resources, and nothing to uncomment or delete to make the tests pass.
 
-These commands need a **running VM**, which costs money. A15 goes deeper on Network Watcher. To run this live, use the A10 r02 lab with `deployTestVm=true`. Tests mock `az`; CI never logs in.
+These commands need a **running VM**, which costs money. A15 goes deeper on Network Watcher. To run this live, use the A10 e03 lab with `deployTestVm=true`. Tests mock `az`; CI never logs in.
 
 ## Constraints
 

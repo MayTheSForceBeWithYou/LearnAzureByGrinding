@@ -1,14 +1,13 @@
 targetScope = 'resourceGroup'
 
-@description('Azure region for the lab. Course labs use East US; Developer SKU is not listed there.')
+@description('Azure region for the lab. lab-up overlays .lab-env.json location; do not hard-code a region here.')
 param location string = resourceGroup().location
 
 @description('Course tags from lab-up (New-LabTags).')
 param tags object = {}
 
-@description('Bastion SKU. Developer needs no AzureBastionSubnet and no public IP. Default Basic because Developer is not in East US.')
+@description('Bastion SKU. Basic and Standard need AzureBastionSubnet /26 or larger and a Standard static public IP.')
 @allowed([
-  'Developer'
   'Basic'
   'Standard'
 ])
@@ -24,7 +23,6 @@ param sshPublicKey string = ''
 @description('Admin username for the test VM.')
 param adminUsername string = 'azureuser'
 
-var dedicatedBastion = bastionSku != 'Developer'
 var vnetName = 'lagb-vnet-bastion'
 var nsgSubnetName = 'lagb-nsg-subnet'
 var nsgNicName = 'lagb-nsg-nic'
@@ -59,7 +57,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         '10.60.0.0/16'
       ]
     }
-    subnets: dedicatedBastion ? [
+    subnets: [
       {
         name: workloadSubnetName
         properties: {
@@ -75,21 +73,11 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
           addressPrefix: '10.60.1.0/26'
         }
       }
-    ] : [
-      {
-        name: workloadSubnetName
-        properties: {
-          addressPrefix: '10.60.0.0/24'
-          networkSecurityGroup: {
-            id: nsgSubnet.id
-          }
-        }
-      }
     ]
   }
 }
 
-resource pip 'Microsoft.Network/publicIPAddresses@2024-05-01' = if (dedicatedBastion) {
+resource pip 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
   name: pipName
   location: location
   tags: tags
@@ -109,13 +97,13 @@ resource bastion 'Microsoft.Network/bastionHosts@2024-05-01' = {
   sku: {
     name: bastionSku
   }
-  properties: dedicatedBastion ? {
+  properties: {
     ipConfigurations: [
       {
         name: 'ip-configuration'
         properties: {
           publicIPAddress: {
-            id: pip!.id
+            id: pip.id
           }
           subnet: {
             id: '${vnet.id}/subnets/${bastionSubnetName}'
@@ -123,10 +111,6 @@ resource bastion 'Microsoft.Network/bastionHosts@2024-05-01' = {
         }
       }
     ]
-  } : {
-    virtualNetwork: {
-      id: vnet.id
-    }
   }
 }
 

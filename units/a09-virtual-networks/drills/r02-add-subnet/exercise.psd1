@@ -4,4 +4,5 @@
     Test            = 'main.tests.ps1'
     StudentRegion   = 'below-marker'
     ExpectResources = @('Microsoft.Network/virtualNetworks/subnets')
+    AnswerHeadings  = @('## Never both inline and child')
 }
