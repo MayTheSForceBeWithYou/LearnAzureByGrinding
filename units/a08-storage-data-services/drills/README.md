@@ -10,6 +10,6 @@ Drills have no hints. The starter fails its tests until you write the required c
 
 ## Drills
 
-1. **r01-file-share-snapshot** — Create a file share snapshot with `az storage share-rm snapshot --storage-account <account> --name <share>`. Understand the concept: point-in-time, read-only, incremental (only changed blocks are stored after the first snapshot). Target: about 10 minutes per rep, 3+ reps on different days.
+1. **r01-file-share-snapshot** — Snapshot a file share. Target: about 10 minutes per rep, 3+ reps on different days.
 
-2. **r02-lifecycle-delete-rule** — Declare a lifecycle management policy that deletes blobs after 365 days. Use `definition.actions.baseBlob.delete` with `daysAfterModificationGreaterThan: 365`. Target: about 10 minutes per rep, 3+ reps on different days.
+2. **r02-lifecycle-delete-rule** — Expire old blobs with a lifecycle rule. Target: about 10 minutes per rep, 3+ reps on different days.

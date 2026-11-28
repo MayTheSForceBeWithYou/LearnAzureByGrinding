@@ -10,7 +10,7 @@ After this unit you can:
 - Configure IP firewall rules on a storage account to allow or deny traffic by source address
 - Explain what account SAS, service SAS, and user delegation SAS authorize
 - Describe how stored access policies apply to service SAS and enable revocation
-- Explain why key rotation (secondary first, then primary) avoids service interruption
+- Explain why key rotation (switch clients to the secondary key, regenerate the primary, switch back, then regenerate the secondary) avoids service interruption
 - Decode SAS query parameters (sp, se, sr, sip, spr, si) and determine what a token permits
 - Compare account-key-based SAS with user delegation SAS (Entra-signed, keyless, Blob only)
 
@@ -58,18 +58,17 @@ Stored access policies apply **only to service SAS**, not to account SAS or user
 
 Every storage account has two access keys (key1 and key2), each a 512-bit shared secret. These keys authorize full access to the account. Any caller with a key can read, write, or delete any object in any service (Blob, File, Queue, Table). See <https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage>.
 
-You rotate keys to limit the exposure window if a key is compromised. Azure provides two keys so you can rotate them without service interruption. The recommended rotation order is:
+You rotate keys to limit the exposure window if a key is compromised. Azure provides two keys so you can rotate them without service interruption. The recommended rotation order, per the official key management guidance, is:
 
-1. Clients and applications initially use **key1**.
-2. You regenerate **key2** (the secondary key). Existing connections using key1 are unaffected because key1 has not changed.
-3. You update clients and applications to use the **new key2**. After all clients have switched, no active connection uses key1.
-4. You regenerate **key1** (the primary key). Existing connections using the new key2 are unaffected because key2 has not changed.
-5. You update clients to use the **new key1**. The rotation cycle is complete, and both keys are fresh.
-6. For the next rotation, regenerate key2 first (step 2), because clients are now on key1.
+1. Clients and applications initially use **key1** (the primary key).
+2. You update clients and applications to use **key2** (the secondary key). After all clients have switched, no active connection uses key1.
+3. You regenerate **key1**. Existing connections using key2 are unaffected because key2 has not changed.
+4. You update clients to use the **new key1**. After all clients have switched, no active connection uses key2.
+5. You regenerate **key2**. The rotation cycle is complete, and both keys are fresh.
 
-This order ensures that at any moment, one key remains valid and unchanged, so clients do not lose access during the rotation. If you regenerate key1 first (while clients are using key1), those clients immediately lose access until they switch to key2. See <https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage#protect-your-access-keys>.
+This order ensures that at any moment, one key remains valid and unchanged, so clients do not lose access during the rotation. If you regenerate the key clients are currently using before switching them to the other key, those clients immediately lose access. See <https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage#protect-your-access-keys>.
 
-You list keys with `az storage account keys list` and regenerate a key with `az storage account keys renew --key primary` or `--key secondary` (or `--key-name key1` / `key2`). After regeneration, the key's `value` changes immediately, and any SAS or connection string using the old key becomes invalid.
+You can list and regenerate keys using the Azure portal or CLI. After regeneration, the key's `value` changes immediately, and any SAS or connection string using the old key becomes invalid.
 
 ### SAS query parameters
 
@@ -99,15 +98,15 @@ You decode a SAS token by inspecting these parameters. The token does not contai
 
 User delegation SAS is recommended when you can use Entra identities. It eliminates the risk of leaking an account key. See <https://learn.microsoft.com/azure/storage/blobs/storage-blob-user-delegation-sas-create-cli> and <https://learn.microsoft.com/azure/storage/common/authorize-data-access>.
 
-## Worked example: Why default action Deny alone is not enough
+## Worked example: IP firewall blocks even a valid SAS token
 
-You set a storage account's `networkAcls.defaultAction` to `Deny`, but you do not add any IP rules or virtual network rules. You expect the account to be locked down. When you try to access a blob from your workstation (IP address not in any allow list), the request succeeds.
+You configure a storage account with `networkAcls.defaultAction: 'Deny'` and one IP rule allowing `203.0.113.0/24`. You create a valid SAS token for a blob in the account. A caller from IP address `198.51.100.5` tries to access the blob using the SAS token. The request is denied (403 Forbidden), even though the SAS token is valid and has the required permissions.
 
-This happens because `defaultAction: 'Deny'` without any IP rules does not restrict access in the way you expect. The official network security documentation states that when `defaultAction` is `Deny`, "network access is denied unless network rules specifically grant access." See <https://learn.microsoft.com/azure/storage/common/storage-network-security>. However, the portal and CLI allow setting `defaultAction: 'Deny'` with no rules, and this configuration does not block all access by itself; you must also ensure no other access method (such as an allow-all RBAC assignment, or the bypass setting for trusted services) is granting access.
+This happens because IP firewall rules are evaluated **before** authentication and authorization. The network security documentation states: "When network rules are configured, only applications requesting data over the specified set of networks can access a storage account." See <https://learn.microsoft.com/azure/storage/common/storage-network-security>. The source IP address `198.51.100.5` does not match the allowed range `203.0.113.0/24`, so the request is blocked at the network layer. The storage service never evaluates the SAS token because the firewall rejects the request first.
 
-The correct approach is to set `defaultAction: 'Deny'` **and** add `ipRules` entries for the allowed IP addresses or ranges. If you need to allow trusted Azure services (such as Azure Backup, Azure Site Recovery, or Azure Monitor) to access the account, set `bypass: 'AzureServices'`. Without explicit IP rules or virtual network rules, the account remains accessible from any network when other authorization methods (Entra, SAS, shared key) are accepted.
+A valid SAS token, Entra credentials, or account key does not bypass IP firewall rules. To allow the caller, you must add `198.51.100.5` (or its CIDR range) to `ipRules`, or use `bypass: 'AzureServices'` if the caller is a trusted Azure service. Network rules and authorization are independent layers: network rules control **which networks** can reach the account, and authorization controls **what operations** those callers can perform.
 
-**The plausible wrong reading.** You might expect that setting `defaultAction: 'Deny'` immediately blocks all network traffic to the account. That is not how it works. The default action is a network-layer policy, but it does not override authentication and authorization. If a caller presents a valid SAS token, Entra credentials, or account key, and the network policy allows the source IP (either explicitly via `ipRules` or implicitly via `bypass`), the request succeeds. To fully restrict access, you must combine network rules with RBAC and disable shared-key access when appropriate.
+**The plausible wrong reading.** You might expect that a valid SAS token or Entra credentials grants access regardless of the source IP address. That is not true. The IP firewall is enforced before the storage service checks credentials. A caller from a blocked IP receives 403 Forbidden even with valid authorization. Network rules and authorization are independent; both must permit the request.
 
 ## Worked example: A SAS token that cannot be revoked
 
@@ -115,7 +114,7 @@ You create a service SAS for a blob container with read and list permissions, va
 
 The only way to revoke a service SAS that has no stored access policy is to regenerate the account key it was signed with. When you regenerate the key (say, key1), every SAS signed with that key becomes invalid, including SAS tokens issued for other resources and other callers. This is a broad invalidation. Any application or service using a SAS signed with key1 loses access until you issue a new SAS signed with the regenerated key.
 
-If the service SAS had been created with a stored access policy (by passing `--policy-name` to `az storage container generate-sas` or setting the `si` parameter in the SAS), you could revoke the SAS by deleting or modifying the policy, without regenerating the account key. The official stored access policy documentation states: "You can use a stored access policy to change the start time, expiry time, or permissions for a signature, or to revoke it after it has been issued." See <https://learn.microsoft.com/rest/api/storageservices/define-stored-access-policy>.
+If the service SAS had been created with a stored access policy (by setting the `si` parameter in the SAS to reference the policy), you could revoke the SAS by deleting or modifying the policy, without regenerating the account key. The official stored access policy documentation states: "You can use a stored access policy to change the start time, expiry time, or permissions for a signature, or to revoke it after it has been issued." See <https://learn.microsoft.com/rest/api/storageservices/define-stored-access-policy>.
 
 **The plausible wrong reading.** You might expect that the Azure portal or CLI has a "revoke SAS" command that invalidates a specific token. That does not exist. SAS revocation works only through stored access policies (for service SAS) or by revoking the signing credential (key regeneration for account-key SAS, or revoking the user delegation key or Entra permissions for user delegation SAS). Without a stored access policy, the SAS remains valid until its expiry time or until you regenerate the key.
 
@@ -128,7 +127,7 @@ If the service SAS had been created with a stored access policy (by passing `--p
 | Account SAS vs service SAS | Account SAS grants access across one or more storage services (Blob, File, Queue, Table). Service SAS grants access to a resource in one service (a container, share, queue, or table). Both are signed with the account key. Service SAS can reference a stored access policy; account SAS cannot. |
 | Service SAS vs user delegation SAS | Service SAS is signed with the account key and works for Blob, File, Queue, and Table. User delegation SAS is signed with Entra credentials, works for Blob only, and does not require `allowSharedKeyAccess: true`. User delegation SAS is the recommended keyless alternative. |
 | Stored access policy | A container-level or share-level policy that defines start time, expiry, and permissions for a service SAS. Stored access policies enable revocation (delete or modify the policy to invalidate the SAS). They apply only to service SAS, not to account SAS or user delegation SAS. |
-| Key rotation order | Regenerate the secondary key first (key2), switch clients to it, then regenerate the primary key (key1), and switch clients back. This order ensures one key remains valid at all times, avoiding service interruption. Regenerating key1 first (while clients use key1) causes immediate downtime until clients switch to key2. |
+| Key rotation order | Switch clients to the secondary key (key2), regenerate the primary key (key1), switch clients to the new primary, then regenerate the secondary. This order ensures one key remains valid at all times, avoiding service interruption. Regenerating the key clients are currently using before switching them to the other key causes immediate downtime. |
 | SAS expiry (se) vs start time (st) | `se` is required; it specifies when the SAS becomes invalid (ISO 8601 UTC, for example `2026-12-01T18:30:00Z`). `st` is optional; if present, the SAS is invalid before this time. Azure checks both against the current time before authorizing a request. |
 | signedPermissions (sp) | A string of letters indicating allowed operations. For a blob: `r` (read), `a` (add), `c` (create), `w` (write), `d` (delete), `x` (delete version), `l` (list), `t` (tags), `m` (move), `e` (execute), `i` (set immutability policy), `y` (permanent delete). For a container: `r`, `a`, `c`, `d`, `w`, `l`, `t`, `m`, `e`, `i`, `y`, `f` (filter). The exact set depends on the resource type and service. See <https://learn.microsoft.com/rest/api/storageservices/create-service-sas#specifying-permissions>. |
 
@@ -153,7 +152,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 2. **You create a service SAS for a blob container with `sp=rl` (read and list), `se=2026-12-31T23:59:59Z`, and no stored access policy. The SAS is leaked on day 10. What is the only way to revoke it before the expiry time?**
 3. **You have a storage account with `allowSharedKeyAccess: false`. You create a user delegation SAS for a blob. Does the SAS work?**
 4. **A service SAS has `si=policy1`. You delete the stored access policy `policy1` from the container. What happens to the SAS?**
-5. **Clients use key1. You regenerate key1, then update clients to key2, then regenerate key2. During the window between regenerating key1 and updating clients, what happens to those clients?**
+5. **Clients use key1. You regenerate key1 without first switching clients to key2. What happens to those clients?**
 
 <details>
 <summary>Answers</summary>
@@ -162,7 +161,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 2. Regenerate the account key the SAS was signed with (key1 or key2). This invalidates every SAS signed with that key, including the leaked token. Without a stored access policy, there is no other way to revoke a service SAS before its expiry. See <https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage>.
 3. Yes. User delegation SAS is signed with Entra credentials, not the account key, so it works when `allowSharedKeyAccess` is `false`. Account SAS and service SAS do not work when shared-key access is disabled. See <https://learn.microsoft.com/azure/storage/common/shared-key-authorization-prevent>.
 4. The SAS becomes invalid immediately. A service SAS that references a stored access policy inherits the policy's constraints. When you delete or modify the policy, the SAS no longer works. This is how you revoke a service SAS without regenerating the account key. See <https://learn.microsoft.com/rest/api/storageservices/define-stored-access-policy>.
-5. They lose access until you update them to key2. The correct rotation order is: regenerate key2 (the secondary key clients are not using), switch clients to key2, then regenerate key1. This ensures one key remains valid at all times. Regenerating the key clients are currently using causes immediate downtime. See <https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage#protect-your-access-keys>.
+5. They lose access immediately. Regenerating the key clients are currently using invalidates that key, so their requests fail until you switch them to the other key. The correct rotation order is: switch clients to key2 (the secondary), regenerate key1 (the primary), switch clients to the new key1, then regenerate key2. This ensures one key remains valid at all times, avoiding service interruption. See <https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage#protect-your-access-keys>.
 
 </details>
 
@@ -171,7 +170,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - IP firewall rules restrict access by source IPv4 address or CIDR range. Set `defaultAction: 'Deny'` and add `ipRules` for allowed IPs. Use `bypass: 'AzureServices'` to allow trusted Azure services. IP rules are evaluated before authentication; a blocked IP receives 403 even with a valid SAS or Entra token.
 - Account SAS grants access across multiple storage services; service SAS grants access to a resource in one service. Both are signed with the account key and require `allowSharedKeyAccess: true`. User delegation SAS is Blob-only, signed with Entra credentials, and works when `allowSharedKeyAccess` is `false`.
 - Stored access policies apply only to service SAS. They define start time, expiry, and permissions, and enable revocation (delete or modify the policy to invalidate the SAS). Account SAS and user delegation SAS cannot reference stored access policies.
-- Key rotation order: regenerate the secondary key first (key2), switch clients to it, then regenerate the primary key (key1). This ensures one key remains valid at all times, avoiding service interruption. Regenerating the key clients are using causes immediate downtime.
+- Key rotation order: switch clients to the secondary key (key2), regenerate the primary key (key1), switch clients to the new primary, then regenerate the secondary. This ensures one key remains valid at all times, avoiding service interruption. Regenerating the key clients are currently using before switching them causes immediate downtime.
 - SAS query parameters: `sp` (permissions), `se` (expiry), `sr` (resource type), `sip` (allowed IP), `spr` (protocol), `si` (stored access policy), `sig` (signature). Decode a SAS by inspecting these parameters. A SAS without a stored access policy cannot be revoked except by regenerating the signing key.
 - This course prefers Entra-based authorization and sets `allowSharedKeyAccess: false` by default. PSRule rule `Azure.Storage.LocalAuth` flags accounts that allow shared-key access. The A07 optional lab (e04) demonstrates account-key SAS in a time-limited, IP-restricted deployment, with shared keys enabled only in that lab account.
 
@@ -179,16 +178,16 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 | # | Folder | Tag | Size | What |
 |---|--------|-----|------|------|
-| 1 | e01-storage-ip-firewall | WRITE | S | Allow only your IP: `networkAcls` with `Deny` + `ipRules` + `bypass` |
-| 2 | e02-firewall-default-allow | BUG | S | The firewall that lets everyone in: `ipRules` present but `defaultAction: 'Allow'` |
-| 3 | e03-stored-access-policy | CLI | S | Revocable SAS with a stored access policy: `az storage container policy create`, then bind a SAS to it (conceptual; shared keys off) |
-| 4 | e04-create-and-use-sas | LAB, CLI | M | Optional lab: Create and use an account-key SAS in a time-limited, IP-restricted account with shared keys on. User-delegation SAS contrasted in README. |
-| 5 | e05-read-the-sas | PREDICT | S | What can this token do? Decode `sp`/`se`/`sr`/`sip`/`spr`/`si` on fake SAS strings |
-| 6 | e06-rotate-and-list-keys | CLI | S | Rotate keys without an outage: `az storage account keys list` and `renew` (secondary first, then primary) |
+| 1 | e01-storage-ip-firewall | WRITE | S | Allow only your IP |
+| 2 | e02-firewall-default-allow | BUG | S | The firewall that lets everyone in |
+| 3 | e03-stored-access-policy | CLI | S | Revocable SAS with a stored access policy |
+| 4 | e04-create-and-use-sas | CLI | M | Create and use a SAS (optional lab; the only exercise with shared keys on) |
+| 5 | e05-read-the-sas | PREDICT | S | What can this token do? |
+| 6 | e06-rotate-and-list-keys | CLI | S | Rotate keys without an outage |
 
 ## Drills
 
 | # | Folder | Skill |
 |---|--------|-------|
-| 1 | r01-storage-ip-allowlist | Declare a storage account with two `ipRules` entries |
-| 2 | r02-generate-blob-sas | Generate a read-only, 1-hour, HTTPS-only blob user delegation SAS with `az storage blob generate-sas --as-user --auth-mode login` |
+| 1 | r01-storage-ip-allowlist | Restrict an account to an IP allowlist |
+| 2 | r02-generate-blob-sas | Generate a short-lived read-only blob SAS |
