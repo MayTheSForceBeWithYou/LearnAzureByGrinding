@@ -1,0 +1,41 @@
+{
+  "value": [
+    {
+      "association": {
+        "networkInterface": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/networkInterfaces/nic-web"
+        },
+        "subnet": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/virtualNetworks/lagb-vnet-app/subnets/app"
+        }
+      },
+      "effectiveSecurityRules": [
+        {
+          "name": "AllowVnetInBound",
+          "protocol": "All",
+          "sourcePortRange": "0-65535",
+          "destinationPortRange": "0-65535",
+          "sourceAddressPrefix": "VirtualNetwork",
+          "destinationAddressPrefix": "VirtualNetwork",
+          "access": "Allow",
+          "priority": 65000,
+          "direction": "Inbound"
+        },
+        {
+          "name": "DenyAllInBound",
+          "protocol": "All",
+          "sourcePortRange": "0-65535",
+          "destinationPortRange": "0-65535",
+          "sourceAddressPrefix": "0.0.0.0/0",
+          "destinationAddressPrefix": "0.0.0.0/0",
+          "access": "Deny",
+          "priority": 65500,
+          "direction": "Inbound"
+        }
+      ],
+      "networkSecurityGroup": {
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/networkSecurityGroups/lagb-nsg-subnet"
+      }
+    }
+  ]
+}
