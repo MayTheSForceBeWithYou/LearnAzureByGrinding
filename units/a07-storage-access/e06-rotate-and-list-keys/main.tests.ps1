@@ -24,7 +24,7 @@ BeforeAll {
         expectedTenantId       = '00000000-0000-0000-0000-0000000000aa'
         expectedSubscriptionId = '00000000-0000-0000-0000-0000000000bb'
     }
-    $script:Args = @{
+    $script:CallArgs = @{
         LabEnv        = $script:LabEnv
         AccountName   = 'lagbaccount'
         ResourceGroup = 'lagb-a07-e06-rotate-and-list-keys'
@@ -35,7 +35,7 @@ AfterAll { Disable-AzMock }
 Describe 'a07-e06-rotate-and-list-keys' {
     It 'calls Assert-LabContext -Scope Resource before any az command' {
         $script:Guard = $null
-        Invoke-RotateStorageAccountKeys @script:Args
+        Invoke-RotateStorageAccountKeys @script:CallArgs
         $script:Guard | Should -Not -BeNullOrEmpty
         $script:Guard.Scope | Should -Be 'Resource'
         $script:Guard.AzCount | Should -Be 0
@@ -43,7 +43,7 @@ Describe 'a07-e06-rotate-and-list-keys' {
     }
 
     It 'lists keys, regenerates the primary, then regenerates the secondary' {
-        Invoke-RotateStorageAccountKeys @script:Args
+        Invoke-RotateStorageAccountKeys @script:CallArgs
         $calls = @(Get-AzMockCalls)
         $list = @($calls | Where-Object { $_ -match '^storage account keys list\b' })
         $primary = @($calls | Where-Object { $_ -match '^storage account keys renew\b' -and $_ -match '--key primary' })

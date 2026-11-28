@@ -23,7 +23,7 @@ BeforeAll {
         expectedTenantId       = '00000000-0000-0000-0000-0000000000aa'
         expectedSubscriptionId = '00000000-0000-0000-0000-0000000000bb'
     }
-    $script:Args = @{
+    $script:CallArgs = @{
         LabEnv        = $script:LabEnv
         AccountName   = 'lagbaccount'
         ContainerName = 'lab'
@@ -37,7 +37,7 @@ AfterAll { Disable-AzMock }
 Describe 'a07-r02-generate-blob-sas' {
     It 'calls Assert-LabContext -Scope Resource before any az command' {
         $script:Guard = $null
-        Invoke-GenerateReadOnlyBlobSas @script:Args
+        Invoke-GenerateReadOnlyBlobSas @script:CallArgs
         $script:Guard | Should -Not -BeNullOrEmpty
         $script:Guard.Scope | Should -Be 'Resource'
         $script:Guard.AzCount | Should -Be 0
@@ -45,7 +45,7 @@ Describe 'a07-r02-generate-blob-sas' {
     }
 
     It 'generates a read-only HTTPS-only blob SAS with an expiry' {
-        Invoke-GenerateReadOnlyBlobSas @script:Args
+        Invoke-GenerateReadOnlyBlobSas @script:CallArgs
         $calls = @(Get-AzMockCalls)
         $sas = @($calls | Where-Object {
                 $_ -match '^storage blob generate-sas\b' -and

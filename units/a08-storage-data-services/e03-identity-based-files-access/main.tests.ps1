@@ -59,8 +59,8 @@ Describe 'a08-e03-identity-based-files-access' {
         $pt = Get-PropertyValue -Object $ra[0].Resource -Path 'properties.principalType'
         $pt.Found | Should -BeTrue
         "$($pt.Value)" | Should -Match 'Group'
-        $pid = Get-PropertyValue -Object $ra[0].Resource -Path 'properties.principalId'
-        $pid.Found | Should -BeTrue
-        "$($pid.Value)" | Should -Match 'groupObjectId'
+        $principalIdProp = Get-PropertyValue -Object $ra[0].Resource -Path 'properties.principalId'
+        $principalIdProp.Found | Should -BeTrue
+        "$($principalIdProp.Value)" | Should -Match 'groupObjectId'
     }
 }

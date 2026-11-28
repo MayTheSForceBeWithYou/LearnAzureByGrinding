@@ -24,7 +24,7 @@ BeforeAll {
         expectedTenantId       = '00000000-0000-0000-0000-0000000000aa'
         expectedSubscriptionId = '00000000-0000-0000-0000-0000000000bb'
     }
-    $script:Args = @{
+    $script:CallArgs = @{
         LabEnv        = $script:LabEnv
         AccountName   = 'lagbaccount'
         ResourceGroup = 'lagb-a08-r01-share-snapshot'
@@ -36,7 +36,7 @@ AfterAll { Disable-AzMock }
 Describe 'a08-r01-share-snapshot' {
     It 'calls Assert-LabContext -Scope Resource before any az command' {
         $script:Guard = $null
-        Invoke-FileShareSnapshot @script:Args
+        Invoke-FileShareSnapshot @script:CallArgs
         $script:Guard | Should -Not -BeNullOrEmpty
         $script:Guard.Scope | Should -Be 'Resource'
         $script:Guard.AzCount | Should -Be 0
@@ -44,7 +44,7 @@ Describe 'a08-r01-share-snapshot' {
     }
 
     It 'snapshots the share with share-rm, then lists snapshots' {
-        Invoke-FileShareSnapshot @script:Args
+        Invoke-FileShareSnapshot @script:CallArgs
         $calls = @(Get-AzMockCalls)
         $snap = @($calls | Where-Object { $_ -match '^storage share-rm snapshot\b' })
         $list = @($calls | Where-Object { $_ -match '^storage share-rm list\b' -and $_ -match '--include-snapshot' })

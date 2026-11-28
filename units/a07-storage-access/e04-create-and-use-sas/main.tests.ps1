@@ -24,7 +24,7 @@ BeforeAll {
         expectedTenantId       = '00000000-0000-0000-0000-0000000000aa'
         expectedSubscriptionId = '00000000-0000-0000-0000-0000000000bb'
     }
-    $script:Args = @{
+    $script:CallArgs = @{
         LabEnv        = $script:LabEnv
         AccountName   = 'lagbaccount'
         ContainerName = 'lab'
@@ -38,7 +38,7 @@ AfterAll { Disable-AzMock }
 Describe 'a07-e04-create-and-use-sas' {
     It 'calls Assert-LabContext -Scope Resource before any az command' {
         $script:Guard = $null
-        Invoke-CreateAndUseBlobSas @script:Args
+        Invoke-CreateAndUseBlobSas @script:CallArgs
         $script:Guard | Should -Not -BeNullOrEmpty
         $script:Guard.Scope | Should -Be 'Resource'
         $script:Guard.AzCount | Should -Be 0
@@ -46,7 +46,7 @@ Describe 'a07-e04-create-and-use-sas' {
     }
 
     It 'mints an account-key service SAS, then downloads with --sas-token' {
-        Invoke-CreateAndUseBlobSas @script:Args
+        Invoke-CreateAndUseBlobSas @script:CallArgs
         $calls = @(Get-AzMockCalls)
         $sas = @($calls | Where-Object { $_ -match '^storage blob generate-sas\b' })
         $dl = @($calls | Where-Object { $_ -match '^storage blob download\b' -and $_ -match '--sas-token' })

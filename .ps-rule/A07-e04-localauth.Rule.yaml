@@ -1,0 +1,23 @@
+---
+# Synopsis: Nathan's decision (Option A) allows shared keys only for the named A07 exercises because SAS, stored access policies and access-key rotation require shared-key auth; the lab account firewall admits only the student IP and expires after 8h.
+apiVersion: github.com/microsoft/PSRule/v1
+kind: SuppressionGroup
+metadata:
+  name: A07E04LabLocalAuth
+spec:
+  rule:
+    - Azure.Storage.LocalAuth
+  if:
+    anyOf:
+      - source: 'Template'
+        endsWith:
+          - /units/a07-storage-access/e04-create-and-use-sas/up.bicep
+          - /solutions/a07-storage-access/e04-create-and-use-sas/up.bicep
+          - units/a07-storage-access/e04-create-and-use-sas/up.bicep
+          - solutions/a07-storage-access/e04-create-and-use-sas/up.bicep
+      - source: 'file'
+        endsWith:
+          - /units/a07-storage-access/e04-create-and-use-sas/up.bicep
+          - /solutions/a07-storage-access/e04-create-and-use-sas/up.bicep
+          - units/a07-storage-access/e04-create-and-use-sas/up.bicep
+          - solutions/a07-storage-access/e04-create-and-use-sas/up.bicep

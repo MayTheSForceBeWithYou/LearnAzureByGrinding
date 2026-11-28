@@ -30,7 +30,7 @@ BeforeAll {
         expectedTenantId       = '00000000-0000-0000-0000-0000000000aa'
         expectedSubscriptionId = '00000000-0000-0000-0000-0000000000bb'
     }
-    $script:Args = @{
+    $script:CallArgs = @{
         LabEnv      = $script:LabEnv
         Source      = 'https://lagbaccount.blob.core.windows.net/lab'
         Destination = 'https://lagbaccount.blob.core.windows.net/lab-copy'
@@ -45,7 +45,7 @@ Describe 'a08-e06-azcopy-and-storage-explorer' {
     It 'calls Assert-LabContext -Scope Resource before AzCopy' {
         $script:Guard = $null
         $script:AzCopyCalls.Clear()
-        Invoke-AzCopyRecursiveCopy @script:Args
+        Invoke-AzCopyRecursiveCopy @script:CallArgs
         $script:Guard | Should -Not -BeNullOrEmpty
         $script:Guard.Scope | Should -Be 'Resource'
         $script:Guard.AzCopyCount | Should -Be 0
@@ -55,7 +55,7 @@ Describe 'a08-e06-azcopy-and-storage-explorer' {
     It 'copies recursively with Entra auth and without a key or SAS' {
         $script:AzCopyCalls.Clear()
         $env:AZCOPY_AUTO_LOGIN_TYPE = $null
-        Invoke-AzCopyRecursiveCopy @script:Args
+        Invoke-AzCopyRecursiveCopy @script:CallArgs
         $copy = @($script:AzCopyCalls | Where-Object { $_ -match '^copy\b' -and $_ -match '--recursive' })
         $copy.Count | Should -BeGreaterThan 0
         $copy[0] | Should -Not -Match 'sig='

@@ -24,7 +24,7 @@ BeforeAll {
         expectedTenantId       = '00000000-0000-0000-0000-0000000000aa'
         expectedSubscriptionId = '00000000-0000-0000-0000-0000000000bb'
     }
-    $script:Args = @{
+    $script:CallArgs = @{
         LabEnv        = $script:LabEnv
         AccountName   = 'lagbaccount'
         ContainerName = 'lab'
@@ -39,7 +39,7 @@ AfterAll { Disable-AzMock }
 Describe 'a07-e03-stored-access-policy' {
     It 'calls Assert-LabContext -Scope Resource before any az command' {
         $script:Guard = $null
-        Invoke-StoredAccessPolicySas @script:Args
+        Invoke-StoredAccessPolicySas @script:CallArgs
         $script:Guard | Should -Not -BeNullOrEmpty
         $script:Guard.Scope | Should -Be 'Resource'
         $script:Guard.AzCount | Should -Be 0
@@ -47,7 +47,7 @@ Describe 'a07-e03-stored-access-policy' {
     }
 
     It 'creates a stored access policy, then generates a SAS bound to that policy name' {
-        Invoke-StoredAccessPolicySas @script:Args
+        Invoke-StoredAccessPolicySas @script:CallArgs
         $calls = @(Get-AzMockCalls)
         $create = @($calls | Where-Object { $_ -match '^storage container policy create\b' })
         $sas = @($calls | Where-Object { $_ -match '^storage container generate-sas\b' -and $_ -match '--policy-name' })
