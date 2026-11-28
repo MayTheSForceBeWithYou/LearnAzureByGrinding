@@ -15,10 +15,11 @@ param tags object = {
   expires: '2026-12-31T00:00:00Z'
 }
 
-// allowSharedKeyAccess is true only in this lab up.bicep so you can mint and use an
-// account-key service SAS (A07 e03/e04/e06 and the r02 drill). SPEC 4.5 has not decided
-// a LocalAuth suppression; do not add one. Every other storage account in this batch
-// keeps allowSharedKeyAccess: false.
+// `allowSharedKeyAccess` is true only in this lab `up.bicep`. Nathan's Option A
+// (SPEC 4.5) keeps `Azure.Storage.LocalAuth` on and suppresses it only for this
+// file (units and solutions copies); see `ps-rule.yaml` and
+// `.ps-rule/A07-e04-localauth.Rule.yaml`. Every other storage account in this
+// batch keeps `allowSharedKeyAccess: false`.
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   name: 'lagb${uniqueString(resourceGroup().id, 'e04lab')}'
   location: location

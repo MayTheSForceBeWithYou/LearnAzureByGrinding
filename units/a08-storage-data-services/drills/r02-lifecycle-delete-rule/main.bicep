@@ -9,6 +9,15 @@ param prefixMatch string = 'scratch/'
 @description('Delete current blobs under the prefix after this many days.')
 param deleteAfterDays int = 7
 
+@description('Course tags from SPEC 10.2.')
+param tags object = {
+  course: 'LearnAzureByGrinding'
+  unit: 'a08-storage-data-services'
+  exercise: 'a08-r02-lifecycle-delete-rule'
+  owner: 'n8'
+  expires: '2026-12-31T00:00:00Z'
+}
+
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   name: 'lagb${uniqueString(resourceGroup().id, 'r02')}'
   location: location
@@ -16,13 +25,7 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
     name: 'Standard_LRS'
   }
   kind: 'StorageV2'
-  tags: {
-    course: 'LearnAzureByGrinding'
-    unit: 'a08-storage-data-services'
-    exercise: 'a08-r02-lifecycle-delete-rule'
-    owner: 'n8'
-    expires: '2026-12-31T00:00:00Z'
-  }
+  tags: tags
   properties: {
     supportsHttpsTrafficOnly: true
     minimumTlsVersion: 'TLS1_2'
@@ -34,5 +37,6 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
 output location string = location
 output prefixMatch string = prefixMatch
 output deleteAfterDays int = deleteAfterDays
+output tags object = tags
 
 // ---- Your resources go below this line. ----
