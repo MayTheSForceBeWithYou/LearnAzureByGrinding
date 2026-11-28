@@ -182,7 +182,7 @@ Now consider a different scenario: the share exists, but a user deletes a file (
 | Confusion | What separates them |
 |-----------|---------------------|
 | File share vs blob container | A file share is an SMB or NFS share with directory structure and file locks. A blob container is a flat namespace (no directories). File shares support mounting; blob containers are accessed via REST API, SDKs, or tools like AzCopy. |
-| File share access tier vs blob access tier | File shares (standard) have TransactionOptimized, Hot, Cool. Blob tiers are Hot, Cool, Cold, Archive. Archive is blob-only and requires rehydration before reading. |
+| File share access tier vs blob access tier | Pay-as-you-go HDD file shares have TransactionOptimized, Hot, Cool; SSD (provisioned) shares have no access tier. Blob tiers are Hot, Cool, Cold, Archive. Archive is blob-only and requires rehydration before reading. |
 | File share soft delete vs blob soft delete | File share soft delete retains the entire share after deletion. Blob soft delete retains individual blobs (or versions/snapshots). Both are independent retention settings. |
 | File share snapshots vs blob versioning | Snapshots are point-in-time, read-only copies of a share (incremental, user-initiated). Blob versioning automatically maintains previous versions (automatic). |
 | Lifecycle rule evaluation | Lifecycle management processes objects periodically. Policy changes take up to 24 hours to go into effect and for the first execution to start. Run time depends on blob count and request rate. Blobs are not tiered or deleted immediately upon crossing the threshold. |
@@ -238,7 +238,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - Blob access tiers (Hot, Cool, Cold, Archive) optimize cost and latency. Cool has a 30-day minimum; Cold has a 90-day minimum; Archive has a 180-day minimum. Early deletion charges apply before the minimum.
 - Lifecycle management processes objects periodically. Policy changes take up to 24 hours to go into effect and for the first execution to start. Run time depends on blob count and request rate. `baseBlob` applies to current version; `version` applies to previous versions (requires versioning).
 - Blob versioning maintains previous versions automatically. Use lifecycle rules to delete old previous versions after a retention period.
-- Identity-based Files access: deploy `azureFilesIdentityBasedAuthentication` to enable. Mounting requires hybrid identities (Entra Kerberos, AADDS, or AD DS). After enabling, assign RBAC roles at share level.
+- Identity-based Files access: deploy `azureFilesIdentityBasedAuthentication` to enable. Mounting with Entra identities typically needs hybrid identities (AD DS or Microsoft Entra Domain Services); cloud-only users can use Microsoft Entra Kerberos where supported. After enabling, assign RBAC roles at share level.
 - AzCopy (Entra or SAS auth) copies data to/from Azure Storage via CLI. Storage Explorer is a desktop GUI. Use AzCopy for bulk transfers; use Storage Explorer for ad-hoc browsing.
 
 ## Exercises
