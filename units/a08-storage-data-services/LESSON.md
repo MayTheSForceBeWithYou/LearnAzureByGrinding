@@ -69,7 +69,7 @@ resource fileService 'Microsoft.Storage/storageAccounts/fileServices@2023-05-01'
 
 Soft-deleted shares continue to accrue storage charges during the retention period. See <https://learn.microsoft.com/azure/storage/files/storage-files-enable-soft-delete>.
 
-**File share snapshots** are point-in-time, read-only copies of a share. Snapshots are incremental: only changed blocks are stored. You create a snapshot with `az storage share-rm snapshot`. Snapshots protect individual files from corruption or accidental changes. See <https://learn.microsoft.com/azure/storage/files/storage-snapshots-files>.
+**File share snapshots** are point-in-time, read-only copies of a share. Snapshots are incremental: only changed blocks are stored. Snapshots protect individual files from corruption or accidental changes. See <https://learn.microsoft.com/azure/storage/files/storage-snapshots-files>.
 
 Snapshots and soft delete are independent. Soft delete protects the share from deletion. Snapshots protect individual files. When you delete a share with snapshots, both are soft-deleted. If you undelete the share, snapshots are restored. If not, both are permanently deleted after the retention period.
 
@@ -145,7 +145,7 @@ resource lifecyclePolicy 'Microsoft.Storage/storageAccounts/managementPolicies@2
 }
 ```
 
-This rule moves block blobs in the `archive/` prefix to the Cool tier 30 days after last modification. Lifecycle rules are evaluated at least once per day. A blob is acted on at most once per evaluation run. See <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview> and <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-policy-configure>.
+This rule moves block blobs in the `archive/` prefix to the Cool tier 30 days after last modification. The lifecycle management overview states: "When you add or edit the rules of a lifecycle policy, it can take up to 24 hours for changes to go into effect and for the first execution to start." and "An active policy processes objects periodically, and is interrupted if changes are made to the policy." The run time depends on the number of blobs and the account request rate. A blob is acted on at most once per evaluation run. See <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview> and <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-policy-configure>.
 
 Lifecycle rules can include actions for previous versions when blob versioning is enabled. The rule applies only to previous versions, not the current version. See <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview#move-data-based-on-last-accessed-time>.
 
@@ -204,9 +204,9 @@ Storage Explorer is useful for exploring storage accounts, verifying deployments
 
 You create a lifecycle rule that moves blobs to Cool after 30 days. You upload a blob on November 1. On December 2 (31 days later), the blob is still Hot.
 
-This happens because lifecycle rules are evaluated at least once per day. The official lifecycle management overview states: "Lifecycle management policies run once per day. Policy changes can take up to 24 hours to go into effect. Once the policy is in effect, it could take up to 24 hours for some actions to run for the first time." See <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview#lifecycle-management-policy-definition>. Blobs are not tiered immediately upon crossing the day threshold.
+This happens because lifecycle management processes objects periodically, not immediately upon crossing the day threshold. The official lifecycle management overview states: "When you add or edit the rules of a lifecycle policy, it can take up to 24 hours for changes to go into effect and for the first execution to start." and "An active policy processes objects periodically, and is interrupted if changes are made to the policy." The run time depends on the number of blobs and the account request rate. See <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview>.
 
-**The plausible wrong reading.** You might expect rules are evaluated continuously or hourly, and that blobs tier as soon as they cross the threshold. That is not true. Lifecycle management runs at most once per day. For time-sensitive tiering, tier blobs manually.
+**The plausible wrong reading.** You might expect rules are evaluated continuously or hourly, and that blobs tier immediately upon crossing the threshold. That is not true. Lifecycle management processes objects periodically. For time-sensitive tiering, tier blobs manually.
 
 ## Worked example: Soft delete protects the share, snapshots protect the files
 
@@ -224,7 +224,7 @@ Now consider a different scenario: the share exists, but a user deletes a file (
 | File share access tier vs blob access tier | File shares (standard) have TransactionOptimized, Hot, Cool. Blob tiers are Hot, Cool, Archive. Archive is blob-only and requires rehydration before reading. |
 | File share soft delete vs blob soft delete | File share soft delete retains the entire share after deletion. Blob soft delete retains individual blobs (or versions/snapshots). Both are independent retention settings. |
 | File share snapshots vs blob versioning | Snapshots are point-in-time, read-only copies of a share (incremental, user-initiated). Blob versioning automatically maintains previous versions (automatic). |
-| Lifecycle rule evaluation | Rules are evaluated at least once per day. Policy changes take up to 24 hours to go into effect, and actions may take up to 24 hours to run. Blobs are not tiered or deleted immediately. |
+| Lifecycle rule evaluation | Lifecycle management processes objects periodically. Policy changes take up to 24 hours to go into effect and for the first execution to start. Run time depends on blob count and request rate. Blobs are not tiered or deleted immediately upon crossing the threshold. |
 | tierToCool vs tierToArchive | tierToCool: Cool tier (online, 30-day minimum). tierToArchive: Archive tier (offline, must rehydrate, 180-day minimum). Early deletion charges apply before the minimum. |
 | Blob lifecycle actions: baseBlob vs version | `baseBlob` applies to the current version. `version` applies to previous versions (requires blob versioning). A single rule can have both. |
 | Identity-based Files: deployment vs mounting | Deploying `azureFilesIdentityBasedAuthentication` enables the feature. Mounting requires hybrid identities (Microsoft Entra Kerberos, AADDS, or on-prem AD DS). Cloud-only users cannot mount without Kerberos. |
@@ -264,7 +264,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 <summary>Answers</summary>
 
 1. No. Soft delete protects the share from deletion, not individual files. To restore a file, you must copy it from a snapshot taken before the file was deleted. Snapshots are point-in-time, read-only copies of the share; they protect individual files. See <https://learn.microsoft.com/azure/storage/files/storage-files-enable-soft-delete> and <https://learn.microsoft.com/azure/storage/files/storage-snapshots-files>.
-2. No. Lifecycle rules are evaluated at least once per day, and policy changes take up to 24 hours to go into effect. After the policy runs, the blob is tiered to Cool. The blob may still be in the Hot tier on December 2. See <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview#lifecycle-management-policy-definition>.
+2. No. Lifecycle management processes objects periodically, not immediately upon crossing the day threshold. Policy changes take up to 24 hours to go into effect and for the first execution to start. The blob may still be in the Hot tier on December 2. See <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview>.
 3. No. Mounting a file share with Entra credentials requires hybrid identities: the user or VM must be domain-joined or have a Kerberos ticket issued by Microsoft Entra Kerberos (AADKERB), Microsoft Entra Domain Services (AADDS), or on-prem AD DS. If AADDS is not deployed and the user is cloud-only, the mount will fail. Deploying `azureFilesIdentityBasedAuthentication` enables the feature at the account level but does not create the required directory service. See <https://learn.microsoft.com/azure/storage/files/storage-files-identity-auth-hybrid-identities-enable>.
 4. The request fails. Archive blobs are offline. You must rehydrate (tier up to Hot or Cool) before reading. Rehydration can take up to 15 hours for standard priority, or less than 1 hour for high priority. See <https://learn.microsoft.com/azure/storage/blobs/access-tiers-overview>.
 5. Previous versions only. Lifecycle rules can have separate actions for the current version and for previous versions when blob versioning is enabled. A single rule can have both. See <https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview>.
@@ -275,7 +275,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 - File shares have a quota (1–102400 GiB) and an access tier (TransactionOptimized, Hot, Cool for standard). Premium shares have no access tier. Soft delete protects the share (retention 1–365 days). Snapshots are point-in-time, read-only, incremental copies that protect individual files.
 - Blob access tiers (Hot, Cool, Archive) optimize cost and latency. Cool has a 30-day minimum; Archive has a 180-day minimum. Early deletion charges apply before the minimum.
-- Lifecycle rules tier or delete blobs based on filters and actions. Rules run at least once per day. Policy changes take up to 24 hours to go into effect. `baseBlob` applies to current version; `version` applies to previous versions (requires versioning).
+- Lifecycle management processes objects periodically. Policy changes take up to 24 hours to go into effect and for the first execution to start. Run time depends on blob count and request rate. `baseBlob` applies to current version; `version` applies to previous versions (requires versioning).
 - Blob versioning maintains previous versions automatically. Use lifecycle rules to delete old previous versions after a retention period.
 - Identity-based Files access: deploy `azureFilesIdentityBasedAuthentication` to enable. Mounting requires hybrid identities (Entra Kerberos, AADDS, or AD DS). After enabling, assign RBAC roles at share level.
 - AzCopy copies data to/from Azure Storage via CLI. Storage Explorer is a desktop GUI. Use AzCopy for bulk transfers; use Storage Explorer for ad-hoc browsing.
