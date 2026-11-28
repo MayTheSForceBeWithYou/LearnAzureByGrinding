@@ -810,7 +810,10 @@ and is a prerequisite for every later `[LAB]`.
   live here).
 - **Targets:** 6 exercises, 2 drills.
 - **Notes:** Public IPs are created only in named exercises and are tagged for `lab-down`.
-  Prefer no public IP when a private-only topology will do.
+  Prefer no public IP when a private-only topology will do. **Empty-NSG ordering:**
+  A09 associates NSGs with subnets so the association motion is practised, but every
+  NSG in this unit is empty (default rules only, no `securityRules`). Custom NSG
+  rules are taught in **A10**.
 
 ### A10: Network security groups, Bastion, and private access
 
@@ -824,10 +827,14 @@ and is a prerequisite for every later `[LAB]`.
   configure service and private endpoints (including storage-account VNet rules / service
   endpoints), and know when Bastion is the right access path and what it costs.
 - **Portal / CLI-only:** evaluate effective security rules.
-- **Optional costly `[LAB]`:** Azure Bastion. Prefer the **Developer** SKU (free) when it
-  covers the skill. Basic and Standard are optional "see the bill, then delete" labs,
-  each with `up.bicep` and `lab-up` / `lab-down` (section 10.7). Leaving Basic or
-  Standard running is a monthly bill in the $140–$220 range plus the public IP.
+- **Optional costly `[LAB]`:** Azure Bastion lives in **A10 e03** (`[CLI]`+`[PORTAL]`+`[LAB]`),
+  offering **Basic or Standard** (default Basic) and an optional `Standard_B1s` test VM
+  (`deployTestVm`, SSH-key auth only). The graded drill is **`r02-bastion-basic`**, not
+  Developer. The Developer SKU is not available in East US per Learn's
+  [bastion-sku-comparison](https://learn.microsoft.com/azure/bastion/bastion-sku-comparison)
+  Regional availability (checked 2026-11-28; East US 2 is listed; course labs use East
+  US). Leaving Basic or Standard running is a monthly bill in the $140–$220 range plus
+  the public IP. `up.bicep` / `lab-up` / `lab-down` (section 10.7).
 - **Targets:** 6 exercises, 2 drills.
 
 ### A11: Azure DNS and load balancing
@@ -1099,7 +1106,7 @@ unit that teaches it; capstones reuse but do not replace that unit.
 | Troubleshoot network connectivity | A09, A15 | `[CLI]` / `[PORTAL]` |
 | Create and configure network security groups (NSGs) and application security groups | A10 | Bicep |
 | Evaluate effective security rules in NSGs | A10 | `[CLI]` / `[PORTAL]` |
-| Implement Azure Bastion | A10 | **Optional** guarded `[LAB]` (`up.bicep`, prefer Developer SKU) or `[EXPLAIN]` + what-if |
+| Implement Azure Bastion | A10 | Drill `r02-bastion-basic`; optional guarded `[LAB]` in e03 (`up.bicep`, Basic or Standard). Developer SKU is not in East US (Learn bastion-sku-comparison, 2026-11-28). |
 | Configure service endpoints for Azure platform as a service (PaaS) | A10 | Bicep |
 | Configure private endpoints for Azure PaaS | A10 | Bicep |
 | Configure Azure DNS | A11 | Bicep |
@@ -1935,6 +1942,13 @@ Resolutions of the exercise/drill review (Jack Gable) and the pedagogy review
 The short list is in the 0.3 changelog.
 
 ## 14. Changelog
+
+- 0.3.2 (28 November 2026): A09 empty-NSG ordering — A09 associates empty NSGs
+  with subnets; custom `securityRules` wait until A10. A10 Bastion: Developer SKU
+  is not available in East US (Learn bastion-sku-comparison Regional availability,
+  checked 2026-11-28), so the drill is `r02-bastion-basic` and the optional costly
+  lab lives in A10 e03 (`[CLI]`+`[PORTAL]`+`[LAB]`), offering Basic or Standard and
+  an optional B1s test VM.
 
 - 0.3.1 (26 November 2026): `[CLI]` script exercises may declare that the starter
   fails its tests (Nathan's rule that exercises fail until worked). An exercise whose
