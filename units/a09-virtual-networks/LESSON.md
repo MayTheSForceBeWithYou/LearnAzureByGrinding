@@ -62,19 +62,19 @@ Peering properties include `allowVirtualNetworkAccess`, `allowForwardedTraffic`,
 
 ### System routes and next-hop types
 
-Azure creates **system routes** on every subnet. You cannot delete them; you can override some with custom routes. Default examples include the VNet address space (next hop Virtual network), `0.0.0.0/0` (Internet), and RFC 1918 ranges (None) until those ranges are part of the VNet. Optional system routes appear for peering, gateways (BGP), and service endpoints. See <https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview>.
+Azure creates **system routes** on every subnet. You cannot delete them; you can override some with custom routes. Default examples include the VNet address space (next hop Virtual network), `0.0.0.0/0` (Internet), and None routes for reserved prefixes. Those None prefixes are not only RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`); Learn's default table also lists `100.64.0.0/10` (RFC 6598), `127.0.0.0/8`, and other reserved ranges such as `157.59.0.0/16`, `104.147.0.0/16`, and `104.146.0.0/17`. Optional system routes appear for peering, gateways (BGP), and service endpoints. See <https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview>.
 
 UDR next-hop types you can set (CLI/PowerShell names in parentheses where different):
 
 | Next hop | Role |
 |----------|------|
-| VirtualNetworkGateway | Send traffic to a VPN gateway (not ExpressRoute as a UDR next hop for VNet-to-VNet) |
+| VirtualNetworkGateway | Send traffic to the VNet's gateway when that gateway is a VPN gateway |
 | VnetLocal (Virtual network) | Keep traffic inside the VNet |
 | Internet | Send to the public internet |
 | VirtualAppliance | Send to an NVA private IP (NIC must enable Azure IP forwarding; guest OS often must too) |
 | None | Drop the traffic |
 
-Azure does not let you create UDRs with next hop Virtual network peering or `VirtualNetworkServiceEndpoint`; those appear only when you enable peering or a service endpoint.
+Learn states: "User-defined routes with next hop Virtual Network Gateway are supported only when the Virtual Network's gateway is a VPN gateway (and not ExpressRoute, RouteServer or Virtual WAN hub router)." Source: <https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview>. Azure does not let you create UDRs with next hop Virtual network peering or `VirtualNetworkServiceEndpoint`; those appear only when you enable peering or a service endpoint.
 
 ### How Azure selects a route
 

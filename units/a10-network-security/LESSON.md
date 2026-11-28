@@ -52,11 +52,11 @@ NSGs are stateful: an allowed outbound connection does not need a matching inbou
 
 Every NSG includes defaults you cannot delete (override with higher-priority custom rules):
 
-**Inbound:** AllowVnetInBound (65000), AllowAzureLoadBalancerInBound (65001), DenyAllInbound (65500).
+**Inbound:** AllowVnetInBound (65000), AllowAzureLoadBalancerInBound (65001), DenyAllInBound (65500).
 
 **Outbound:** AllowVnetOutBound (65000), AllowInternetOutBound (65001), DenyAllOutBound (65500).
 
-VirtualNetwork, AzureLoadBalancer, and Internet here are service tags. Source: <https://learn.microsoft.com/azure/virtual-network/network-security-groups-overview#default-security-rules>.
+Learn's default-rules table writes the inbound deny as `DenyAllInbound`, but the rule name on a deployed NSG is `DenyAllInBound` (capital B), matching what effective-rules APIs return. Use `AllowVnetInBound` and `AllowAzureLoadBalancerInBound` the same way: those are the names on a deployed NSG. VirtualNetwork, AzureLoadBalancer, and Internet here are service tags. Source: <https://learn.microsoft.com/azure/virtual-network/network-security-groups-overview#default-security-rules>.
 
 ### Processing order (subnet and NIC)
 
@@ -117,7 +117,7 @@ Two VNets are peered and Connected on both sides. An NSG on a subnet in VNet A h
 
 That is the default **AllowVnetInBound** rule (priority 65000): source VirtualNetwork, destination VirtualNetwork, any port, Allow. The VirtualNetwork service tag is not "this VNet only." Learn defines it as: "The virtual network address space (all IP address ranges defined for the virtual network), all connected on-premises address spaces, peered virtual networks, virtual networks connected to a virtual network gateway, the virtual IP address of the host, and address prefixes used on user-defined routes. This tag might also contain default routes." Source: <https://learn.microsoft.com/azure/virtual-network/service-tags-overview>. Default rules are documented at <https://learn.microsoft.com/azure/virtual-network/network-security-groups-overview#default-security-rules>.
 
-**The plausible wrong reading.** You might expect an NSG to deny everything inbound until you add a custom allow. That is not true. AllowVnetInBound already permits traffic among the VirtualNetwork tag's prefixes—including peered VNets—before DenyAllInbound at 65500. Internet-sourced inbound still needs an explicit allow (or it hits DenyAllInbound). To block peered SSH you must add a higher-priority Deny; you cannot rely on the empty custom-rule list alone.
+**The plausible wrong reading.** You might expect an NSG to deny everything inbound until you add a custom allow. That is not true. AllowVnetInBound already permits traffic among the VirtualNetwork tag's prefixes—including peered VNets—before DenyAllInBound at 65500. Internet-sourced inbound still needs an explicit allow (or it hits DenyAllInBound). To block peered SSH you must add a higher-priority Deny; you cannot rely on the empty custom-rule list alone.
 
 ## Distinctions worth keeping straight
 
@@ -148,7 +148,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 ## Check yourself
 
 1. **Inbound packet hits a Deny on the subnet NSG. Is the NIC NSG evaluated?**
-2. **Custom Allow at priority 120 and DenyAllInbound at 65500 both could match. Which wins?**
+2. **Custom Allow at priority 120 and DenyAllInBound at 65500 both could match. Which wins?**
 3. **Can an ASG hold NICs from two peered VNets?**
 4. **After a Microsoft.Storage service endpoint on a subnet, must the storage FQDN change?**
 5. **Why is the East US Bastion drill Basic instead of Developer?**
