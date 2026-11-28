@@ -111,11 +111,13 @@ The SKU comparison page: "Bastion Developer is currently available in the follow
 
 **Optional costly lab (A10 e03):** tagged CLI + PORTAL + LAB. Deploys Bastion Basic or Standard plus an optional test VM. SPEC 10.7 East US: Bastion Basic ~$0.19/hour + PIP $0.005/hour (~$142/month left up); Standard ~$0.29/hour + PIP (~$215/month); B1s Linux ~$0.0104/hour. **Bills while deployed** — tear down the same day with `lab-down`. Prefer that lab when A09 e06 or effective-NSG work needs a live NIC.
 
-## Worked example: Priority stops at the first match
+## Worked example: AllowVnetInBound covers peered VNets
 
-An NSG has a custom inbound Allow for TCP 8080 from `10.50.0.0/24` at a lower priority number than a broader Deny for TCP 8080 from a wider prefix. A packet from `10.50.0.20` to port 8080 matches the Allow first, so evaluation stops and the Deny never runs. Reverse the priorities and the Deny wins.
+Two VNets are peered and Connected on both sides. An NSG on a subnet in VNet A has only the default rules—no custom allow for SSH. A VM in the peered VNet B opens a TCP 22 connection to a VM in that subnet. The traffic is allowed.
 
-**The plausible wrong reading.** You might think every matching Deny always wins, or that later rules can override an earlier match. Inside one NSG, the first match by priority ends processing. Default DenyAllInbound at 65500 only matters when no earlier rule matched.
+That is the default **AllowVnetInBound** rule (priority 65000): source VirtualNetwork, destination VirtualNetwork, any port, Allow. The VirtualNetwork service tag is not "this VNet only." Learn defines it as: "The virtual network address space (all IP address ranges defined for the virtual network), all connected on-premises address spaces, peered virtual networks, virtual networks connected to a virtual network gateway, the virtual IP address of the host, and address prefixes used on user-defined routes. This tag might also contain default routes." Source: <https://learn.microsoft.com/azure/virtual-network/service-tags-overview>. Default rules are documented at <https://learn.microsoft.com/azure/virtual-network/network-security-groups-overview#default-security-rules>.
+
+**The plausible wrong reading.** You might expect an NSG to deny everything inbound until you add a custom allow. That is not true. AllowVnetInBound already permits traffic among the VirtualNetwork tag's prefixes—including peered VNets—before DenyAllInbound at 65500. Internet-sourced inbound still needs an explicit allow (or it hits DenyAllInbound). To block peered SSH you must add a higher-priority Deny; you cannot rely on the empty custom-rule list alone.
 
 ## Distinctions worth keeping straight
 
@@ -132,6 +134,7 @@ An NSG has a custom inbound Allow for TCP 8080 from `10.50.0.0/24` at a lower pr
 These are reference, not the reading. The lesson is the reading; the links are where you go to confirm or go deeper.
 
 - [Network security groups overview](https://learn.microsoft.com/azure/virtual-network/network-security-groups-overview)
+- [Azure service tags](https://learn.microsoft.com/azure/virtual-network/service-tags-overview)
 - [How network security groups filter traffic](https://learn.microsoft.com/azure/virtual-network/network-security-group-how-it-works)
 - [Application security groups](https://learn.microsoft.com/azure/virtual-network/application-security-groups)
 - [Virtual network service endpoints](https://learn.microsoft.com/azure/virtual-network/virtual-network-service-endpoints-overview)

@@ -10,7 +10,7 @@ After this unit you can:
 - Declare a virtual network with a subnet and a chosen address space
 - Explain that peering is created in both directions, address spaces must not overlap, and peering is not transitive
 - Distinguish system routes from user-defined routes and list next-hop types
-- Explain route selection: longest prefix match; then UDR, then BGP, then system
+- Explain route selection: longest prefix match; when prefixes match, UDR then BGP then system—except preferred system routes for VNet, peering, and service endpoints
 - Describe Standard public IPs and the Basic SKU retirement date
 - Point to the A10 e03 lab when you need a live VM for effective-route checks
 
@@ -78,7 +78,7 @@ Azure does not let you create UDRs with next hop Virtual network peering or `Vir
 
 ### How Azure selects a route
 
-From the UDR overview, under **How Azure selects routes for traffic routing**: "When outbound traffic is sent from a subnet, Azure selects a route based on the destination IP address by using the longest prefix match algorithm." If two routes share the same prefix: "If multiple routes contain the same address prefix, Azure selects the route type based on the following priority: 1. User-defined route 2. BGP route 3. System route." Source: <https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview#how-azure-selects-routes-for-traffic-routing>.
+From the UDR overview, under **How Azure selects routes for traffic routing**: "When outbound traffic is sent from a subnet, Azure selects a route based on the destination IP address by using the longest prefix match algorithm." If multiple routes share the same address prefix: "If multiple routes contain the same address prefix, Azure selects the route type based on the following priority:" — in that order, user-defined route, then BGP route, then system route. The same section notes: "System routes for traffic related to virtual network, virtual network peerings, or virtual network service endpoints are preferred routes. They're preferred, even if BGP routes are more specific." Source: <https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview#how-azure-selects-routes-for-traffic-routing>.
 
 Effective routes and next-hop lookups need a **running VM's NIC**. Tools such as `az network nic show-effective-route-table` and `az network watcher show-next-hop` report the selected next hop and prefix for that NIC; this lesson does not invent sample output. Live checks belong with the A10 e03 lab when a test VM is deployed.
 
@@ -106,7 +106,7 @@ resource routeTable 'Microsoft.Network/routeTables@2024-05-01' = {
 }
 ```
 
-Association is a subnet `routeTable.id` reference. On conflicting assignments of the same prefix, user-defined routes override defaults. For a VirtualAppliance hop: "Any network interface attached to a virtual machine that forwards network traffic to an address other than its own must have the Azure Enable IP forwarding option enabled for it." Source: <https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview>.
+Association is a subnet `routeTable.id` reference. For equal address prefixes, a UDR outranks a BGP route, which outranks an ordinary system route—but VNet, peering, and service-endpoint system routes stay preferred even when BGP is more specific, and a service-endpoint next hop cannot be overridden with a route table. For a VirtualAppliance hop: "Any network interface attached to a virtual machine that forwards network traffic to an address other than its own must have the Azure Enable IP forwarding option enabled for it." Source: <https://learn.microsoft.com/azure/virtual-network/virtual-networks-udr-overview>.
 
 ### Public IP addresses and Basic SKU retirement
 
@@ -129,7 +129,7 @@ That is expected: peerings are not transitive. The FAQ requires a manual peer be
 | One-way vs both directions | First peering is Initiated; both sides must be Connected before the peer works. |
 | Overlap | Nonoverlapping address spaces only; overlapping ranges refuse peering. |
 | Transitive vs hub-and-spoke | A–B and B–C does not give A–C. Spoke-to-spoke needs a direct peer or NVA + UDRs. |
-| System vs UDR | System routes are automatic. UDRs override on the same prefix; longest match wins across different prefixes. |
+| System vs UDR | Longest prefix match first. On the same prefix, preference is UDR, then BGP, then system—except system routes for the VNet, peerings, and service endpoints stay preferred even if BGP is more specific, and service-endpoint next hops cannot be overridden by a UDR. |
 | None vs VirtualAppliance | None drops traffic. VirtualAppliance forwards to an NVA private IP. |
 | Basic vs Standard public IP | Basic retired 2025-09-30. Standard is static, zone-capable, and secure-by-default for inbound. |
 
@@ -171,7 +171,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - VNets hold address space and subnets; A09 uses empty NSGs on subnets when required, and leaves custom rules to A10.
 - Peering needs both directions (Connected/Connected), nonoverlapping spaces, and is not transitive.
 - System routes cover VNet, Internet, and reserved ranges; UDRs add VirtualAppliance, VirtualNetworkGateway, VnetLocal, Internet, or None.
-- Selection is longest prefix match; equal prefixes prefer UDR, then BGP, then system.
+- Selection is longest prefix match; on equal prefixes the order is UDR, then BGP, then system, except preferred system routes for VNet, peering, and service endpoints (those beat more-specific BGP; service-endpoint hops are not overridable by UDR).
 - Basic public IPs retired 2025-09-30; Standard static IPs bill until deleted (SPEC 10.7 East US $0.005/hour).
 - Effective routes and next hop need a live NIC; use the A10 e03 lab when you need a test VM.
 
