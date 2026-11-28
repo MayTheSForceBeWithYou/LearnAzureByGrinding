@@ -10,6 +10,6 @@ Drills have no hints. The starter fails its tests until you write the required c
 
 ## Drills
 
-1. **r01-file-share-snapshot** — Snapshot a file share. Target: about 10 minutes per rep, 3+ reps on different days.
+1. **r01-share-snapshot** — Snapshot a file share. Target: about 10 minutes per rep, 3+ reps on different days.
 
 2. **r02-lifecycle-delete-rule** — Expire old blobs with a lifecycle rule. Target: about 10 minutes per rep, 3+ reps on different days.

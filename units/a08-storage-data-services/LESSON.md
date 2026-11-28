@@ -48,26 +48,7 @@ resource share 'Microsoft.Storage/storageAccounts/fileServices/shares@2023-05-01
 
 **File share soft delete** protects file shares from accidental deletion. When you delete a share with soft delete enabled, it is retained for a specified number of days (1–365). During the retention period, you can undelete the share and restore all its files. You enable soft delete via the `fileServices/default` resource:
 
-```bicep
-param storageAccountName string
-
-resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
-  name: storageAccountName
-}
-
-resource fileService 'Microsoft.Storage/storageAccounts/fileServices@2023-05-01' = {
-  parent: storage
-  name: 'default'
-  properties: {
-    shareDeleteRetentionPolicy: {
-      enabled: true
-      days: 7
-    }
-  }
-}
-```
-
-Soft-deleted shares continue to accrue storage charges during the retention period. See <https://learn.microsoft.com/azure/storage/files/storage-files-enable-soft-delete>.
+**Share soft delete** is a file services-level setting that retains deleted shares for a specified retention period (1 to 365 days). During that period, you can undelete the share and restore all its contents, including snapshots. If the retention period expires without undeletion, the share is permanently deleted. Soft-deleted shares continue to accrue storage charges during the retention period. See <https://learn.microsoft.com/azure/storage/files/storage-files-enable-soft-delete>.
 
 **File share snapshots** are point-in-time, read-only copies of a share. Snapshots are incremental: only changed blocks are stored. Snapshots protect individual files from corruption or accidental changes. See <https://learn.microsoft.com/azure/storage/files/storage-snapshots-files>.
 
@@ -151,27 +132,9 @@ Lifecycle rules can include actions for previous versions when blob versioning i
 
 ### Blob versioning
 
-**Blob versioning** automatically maintains previous versions of a blob. When you overwrite or delete a blob, Azure Storage saves the current version as a previous version and creates a new current version. Each version has a unique version ID. You enable blob versioning via the `blobServices/default` resource:
+**Blob versioning** automatically maintains previous versions of a blob. When you overwrite or delete a blob, Azure Storage saves the current version as a previous version and creates a new current version. Each version has a unique version ID. Blob versioning protects against accidental overwrites and deletes. You can restore a previous version by promoting it to the current version.
 
-```bicep
-param storageAccountName string
-
-resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
-  name: storageAccountName
-}
-
-resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
-  parent: storage
-  name: 'default'
-  properties: {
-    isVersioningEnabled: true
-  }
-}
-```
-
-Blob versioning protects against accidental overwrites and deletes. You can restore a previous version by promoting it to the current version. Versioning is a prerequisite for object replication (taught in A06). See <https://learn.microsoft.com/azure/storage/blobs/versioning-overview>.
-
-Blob versioning incurs storage costs for every version. Use lifecycle management rules to delete old previous versions after a retention period.
+Versioning is a prerequisite for object replication (taught in A06). Blob versioning incurs storage costs for every version. Use lifecycle management rules to delete old previous versions after a retention period. See <https://learn.microsoft.com/azure/storage/blobs/versioning-overview>.
 
 ### Identity-based access for Azure Files
 
@@ -295,5 +258,5 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 | # | Folder | Skill |
 |---|--------|-------|
-| 1 | r01-file-share-snapshot | Snapshot a file share |
+| 1 | r01-share-snapshot | Snapshot a file share |
 | 2 | r02-lifecycle-delete-rule | Expire old blobs with a lifecycle rule |
