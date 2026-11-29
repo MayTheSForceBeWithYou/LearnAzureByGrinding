@@ -2,7 +2,7 @@
 
 ## Goal
 
-For each stated requirement, pick the **cheapest** Entra ID tier that satisfies it (`Free`, `P1`, or `P2`), say why, and state the 30-day-trial implication for the **A05 test tenant**. Write `ANSWER.md`. Do not change `main.bicep`.
+For each stated requirement, pick the **cheapest** Entra ID tier that satisfies it (`Free`, `P1`, or `P2`), say why, and state the one-month trial implication for the **A05 test tenant**. Write `ANSWER.md`. Do not change `main.bicep`.
 
 Verify every tier claim on Learn before you write it. Start here, then follow the SSPR and PIM pages it links:
 

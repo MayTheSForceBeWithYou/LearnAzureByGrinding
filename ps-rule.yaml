@@ -20,6 +20,14 @@ requires:
 include:
   module:
     - PSRule.Rules.Azure
+  # Nathan's decision (Option A) allows shared keys only for the named A07 exercises
+  # because SAS, stored access policies and access-key rotation require shared-key
+  # auth; the lab account firewall admits only the student IP and expires after 8h.
+  # Path-scoped Azure.Storage.LocalAuth suppression (those two files only):
+  #   units/a07-storage-access/e04-create-and-use-sas/up.bicep
+  #   solutions/a07-storage-access/e04-create-and-use-sas/up.bicep
+  path:
+    - .ps-rule/
 
 baseline:
   group:
