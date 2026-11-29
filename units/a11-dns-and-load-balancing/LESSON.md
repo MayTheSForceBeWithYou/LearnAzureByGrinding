@@ -23,7 +23,7 @@ A **public DNS zone** hosts internet-facing records for a domain. Azure DNS does
 
 **Delegation** is the registrar step that points the parent zone's NS records at Azure's name servers so the public internet uses your Azure zone. Creating the zone alone does not publish it to the world. The host-your-domain tutorial: "After the DNS zone is created, you must update the parent domain with the Azure DNS name servers by registering the domain with a domain registrar." Source: <https://learn.microsoft.com/azure/dns/dns-delegate-domain-azure-dns>. Labs may create a zone and practice records without delegation.
 
-Azure manages records as **record sets** (same name and type). "The time to live, or TTL, specifies how long clients cache each record before querying it again." And: "In Azure DNS, the TTL gets specified for the record set, not for each record, so the same value is used for all records within that record set." Source: <https://learn.microsoft.com/azure/dns/dns-zones-records>. The apex always gets automatic **NS** and **SOA** record sets: "The NS record set at the zone apex (name '@') gets created automatically with each DNS zone" and "A SOA record set gets created automatically at the apex of each zone." Same page.
+Azure manages records as **record sets** (same name and type). "The time to live, or TTL, specifies how long clients cache each record before querying it again." And: "In Azure DNS, the TTL gets specified for the record set, not for each record, so the same value is used for all records within that record set." Source: <https://learn.microsoft.com/azure/dns/dns-zones-records>. The apex always gets automatic **NS** and **SOA** record sets: "The NS record set at the zone apex (name '@') gets created automatically with each DNS zone" and "A SOA record set gets created automatically at the apex of each zone (name = '@'), and gets deleted automatically when the zone gets deleted." Same page.
 
 ```bicep
 resource zone 'Microsoft.Network/dnsZones@2018-05-01' = {
@@ -57,7 +57,7 @@ Azure-provided DNS for VMs uses a fixed address: "The Azure DNS IP address is 16
 
 **Basic Load Balancer was retired on September 30, 2025.** Overview banner: "On September 30, 2025, Basic Load Balancer was retired." Source: <https://learn.microsoft.com/azure/load-balancer/load-balancer-overview>. New work uses **Standard** only.
 
-Components: frontend IP, backend pool, health probe, load-balancing rule, optional inbound NAT rules, optional outbound rules. "A private IP address creates an internal load balancer. A public IP address creates a public load balancer." Source: <https://learn.microsoft.com/azure/load-balancer/components>. Probes use TCP, HTTP, or HTTPS on Standard. Probe traffic comes from `168.63.129.16`; "The `AzureLoadBalancer` service tag identifies this source IP address in your network security groups and permits health probe traffic by default." Source: <https://learn.microsoft.com/azure/load-balancer/load-balancer-custom-probe-overview>. Default NSG inbound already allows that tag (A10); a custom Deny that blocks it marks backends down.
+Components: frontend IP, backend pool, health probe, load-balancing rule, optional inbound NAT rules, optional outbound rules. "A private IP address creates an internal load balancer. A public IP address creates a public load balancer." Source: <https://learn.microsoft.com/azure/load-balancer/components>. Probes use TCP, HTTP, or HTTPS on Standard. Probe traffic comes from `168.63.129.16`; "The AzureLoadBalancer service tag identifies this source IP address in your network security groups and permits health probe traffic by default." Source: <https://learn.microsoft.com/azure/load-balancer/load-balancer-custom-probe-overview>. Default NSG inbound already allows the `AzureLoadBalancer` tag (A10); a custom Deny that blocks it marks backends down.
 
 Default distribution is five-tuple hash (`loadDistribution: Default`). Session persistence can pin by client IP (two-tuple) or client IP and protocol (three-tuple). Source: <https://learn.microsoft.com/azure/load-balancer/distribution-mode-concepts>. **Inbound NAT** forwards a frontend port to one specific backend instance. **Outbound rules** on a public Standard LB define SNAT: "Outbound rules allow you to explicitly define SNAT(source network address translation) for a public standard load balancer." Source: <https://learn.microsoft.com/azure/load-balancer/outbound-rules>.
 
@@ -144,9 +144,9 @@ When backends look down or clients get no answer, use Azure Monitor metrics on t
 
 You host `ops.grinding.lab` in Azure DNS (no registrar delegation required for this thought experiment). Record set `api` is an A record to `203.0.113.10` with **TTL 900**. You change the A address in the portal to `203.0.113.20`. A laptop that resolved `api` two minutes earlier still uses `203.0.113.10` until its cache expires.
 
-That matches Learn: clients cache for the TTL on the record set. Authoritative Azure DNS has the new value immediately; recursive resolvers and OS caches do not.
+That matches Learn. The Azure DNS FAQ: "New or updated DNS zones and DNS records appear in the Azure DNS name servers within 60 seconds." And: "For changes to existing records, DNS caching by DNS clients and DNS recursive resolvers outside of Azure DNS can affect timing." Source: <https://learn.microsoft.com/azure/dns/dns-faq>. So Azure's name servers pick up the edit within a minute; clients and recursive resolvers can keep serving the old answer for the record set's TTL after that.
 
-**The plausible wrong reading.** You might expect every client to see the new IP the moment the portal save succeeds. They do not. TTL 900 means up to fifteen minutes of stale answers at resolvers that honored the previous TTL. Lower the TTL before a cutover if you need a shorter cache window; raising it after the change does not flush already-cached answers.
+**The plausible wrong reading.** You might expect every client to see the new IP the moment the portal save succeeds. They do not. Propagation to Azure DNS name servers is within 60 seconds, and TTL 900 can leave up to fifteen minutes of stale answers at resolvers that honored the previous TTL. Because TTL is how long clients cache the record, lower it before a cutover if you need a shorter cache window; raising it after the change does not flush already-cached answers.
 
 ## Distinctions worth keeping straight
 
@@ -167,6 +167,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - [Azure DNS overview](https://learn.microsoft.com/azure/dns/dns-overview)
 - [DNS zones and records](https://learn.microsoft.com/azure/dns/dns-zones-records)
 - [Delegate a domain to Azure DNS](https://learn.microsoft.com/azure/dns/dns-delegate-domain-azure-dns)
+- [Azure DNS FAQ](https://learn.microsoft.com/azure/dns/dns-faq)
 - [Private DNS overview](https://learn.microsoft.com/azure/dns/private-dns-overview)
 - [Virtual network links](https://learn.microsoft.com/azure/dns/private-dns-virtual-network-links)
 - [Autoregistration](https://learn.microsoft.com/azure/dns/private-dns-autoregistration)
