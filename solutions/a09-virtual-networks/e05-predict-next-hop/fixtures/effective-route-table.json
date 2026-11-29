@@ -1,0 +1,54 @@
+{
+  "value": [
+    {
+      "addressPrefix": ["10.1.0.0/16"],
+      "disableBgpRoutePropagation": false,
+      "nextHopIpAddress": [],
+      "nextHopType": "VnetLocal",
+      "source": "Default",
+      "state": "Active"
+    },
+    {
+      "addressPrefix": ["10.1.0.0/24"],
+      "disableBgpRoutePropagation": false,
+      "nextHopIpAddress": [],
+      "nextHopType": "VnetLocal",
+      "source": "Default",
+      "state": "Active"
+    },
+    {
+      "addressPrefix": ["10.2.0.0/16"],
+      "disableBgpRoutePropagation": false,
+      "nextHopIpAddress": [],
+      "nextHopType": "VNetPeering",
+      "source": "Default",
+      "state": "Active"
+    },
+    {
+      "addressPrefix": ["0.0.0.0/0"],
+      "disableBgpRoutePropagation": true,
+      "nextHopIpAddress": ["10.1.0.20"],
+      "nextHopType": "VirtualAppliance",
+      "source": "User",
+      "state": "Active"
+    },
+    {
+      "addressPrefix": ["0.0.0.0/0"],
+      "disableBgpRoutePropagation": false,
+      "nextHopIpAddress": [],
+      "nextHopType": "Internet",
+      "source": "Default",
+      "state": "Invalid"
+    },
+    {
+      "addressPrefix": ["168.63.129.16/32"],
+      "disableBgpRoutePropagation": false,
+      "nextHopIpAddress": [],
+      "nextHopType": "Internet",
+      "source": "Default",
+      "state": "Active"
+    }
+  ],
+  "nextLink": null,
+  "nicId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/networkInterfaces/nic-app"
+}

@@ -1,0 +1,34 @@
+targetScope = 'resourceGroup'
+
+@description('Azure region for the resources.')
+param location string = resourceGroup().location
+
+@description('Course tags from SPEC 10.2.')
+param tags object = {
+  course: 'LearnAzureByGrinding'
+  unit: 'a10-network-security'
+  exercise: 'a10-r02-bastion-basic'
+  owner: 'n8'
+  expires: '2026-12-31T00:00:00Z'
+}
+
+@description('Existing virtual network that receives AzureBastionSubnet.')
+param vnetName string = 'lagb-vnet'
+
+@description('IPv4 prefix for AzureBastionSubnet (/26 or larger).')
+param bastionSubnetPrefix string = '10.0.1.0/26'
+
+@description('Resource id of an existing Standard static public IP (this drill does not create a public IP).')
+param publicIpId string = '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb/providers/Microsoft.Network/publicIPAddresses/lagb-pip'
+
+@description('Name of the Bastion host.')
+param bastionName string = 'lagb-bastion'
+
+output location string = location
+output tags object = tags
+output vnetName string = vnetName
+output bastionSubnetPrefix string = bastionSubnetPrefix
+output publicIpId string = publicIpId
+output bastionName string = bastionName
+
+// ---- Your resources go below this line. ----
