@@ -215,7 +215,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 | 2 | e02-public-dns-zone-records | WRITE, LAB | S | Public zone records (optional live; no registrar needed; ~$0.02/day zone fee while up) |
 | 3 | e03-internal-load-balancer | WRITE | S | Internal Standard LB in Bicep (offline; no live deploy) |
 | 4 | e04-broken-health-probe | BUG | S | Why is the backend never healthy? |
-| 5 | e05-predict-private-dns-resolution | PREDICT | S | Which names resolve where? |
+| 5 | e05-predict-private-dns-resolution | PREDICT | S | Predict private DNS outcomes from the shipped fixtures |
 | 6 | e06-troubleshoot-public-load-balancer | CLI, PORTAL, LAB | M | Public Standard LB probe/rule troubleshooting (~$0.06 for ~2h with one rule + PIP; bills while up) |
 
 ## Drills
