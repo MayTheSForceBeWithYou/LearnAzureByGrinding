@@ -605,11 +605,20 @@ The PSRule baseline is `Azure.Pillar.Security.L1` (mapped to the `@course` group
 untagged resources, which contradicts section 10.4 (prefer Standard_LRS) and would
 bury beginners. PSRule runs through `scripts/psrule.ps1` and verify-all, not the
 `microsoft/ps-rule` GitHub Action, so `[BUG]` starters can fail named rules on
-purpose without a separate action treating that as a CI failure. **Pending for A07:**
-whether `Azure.Storage.LocalAuth` (in Security L1) needs a documented suppression.
-A07 teaches SAS tokens, stored access policies, and access keys, which use shared-key
-/ local authentication; that rule wants local auth disabled. Do not invent a
-suppression until that question is decided.
+purpose without a separate action treating that as a CI failure.
+
+**Shared-key / `Azure.Storage.LocalAuth` (Option A, 28 November 2026).** Security L1
+keeps `Azure.Storage.LocalAuth` on: every course storage account sets
+`allowSharedKeyAccess: false` except the A07 e04 lab. SAS tokens, stored access
+policies, and access-key rotation require shared-key auth, so that lab is the only
+place keys are on. Its firewall admits only the student IP and expires after 8 hours
+(lab-up `New-LabTags` default). The PSRule suppression is path-scoped to exactly:
+
+- `units/a07-storage-access/e04-create-and-use-sas/up.bicep`
+- `solutions/a07-storage-access/e04-create-and-use-sas/up.bicep`
+
+See the comment in `ps-rule.yaml` and `.ps-rule/A07-e04-localauth.Rule.yaml` (`Azure.Storage.LocalAuth`
+only). Do not widen it to other exercises or other rules.
 
 `az bicep build` / `az bicep lint` do not take `--config`. Course scripts call the Bicep
 CLI directly (`bicep lint --config ./bicepconfig.json`) so the repo config is always the
@@ -777,10 +786,11 @@ and is a prerequisite for every later `[LAB]`.
   firewall rules can be Bicep, with a `[CLI]` confirmation.
 - **Targets:** 6 exercises, 2 drills.
 - **Notes:** PSRule Security L1 includes `Azure.Storage.LocalAuth`, which wants shared-key
-  / local authentication disabled. A07 teaches SAS, stored access policies, and access
-  keys, which use that mechanism. Whether those exercises need a documented
-  suppression is a pending question (section 4.5); do not invent one in the unit
-  until it is decided.
+  / local authentication disabled. Nathan's Option A (28 November 2026, section 4.5)
+  keeps that rule on and suppresses it only for the A07 e04 lab `up.bicep` (the units
+  copy and the solutions copy). SAS, stored access policies, and access-key rotation
+  in this unit use that lab account (firewall: student IP only; `expires` after 8h).
+  Every other account in the unit sets `allowSharedKeyAccess: false`.
 
 ### A08: Azure Files and Blob Storage
 
@@ -1949,6 +1959,15 @@ The short list is in the 0.3 changelog.
   checked 2026-11-28), so the drill is `r02-bastion-basic` and the optional costly
   lab lives in A10 e03 (`[CLI]`+`[PORTAL]`+`[LAB]`), offering Basic or Standard and
   an optional B1s test VM.
+
+- 0.3.2 (28 November 2026): Nathan's Option A for A07 shared-key / `Azure.Storage.LocalAuth`.
+  Security L1 stays on. Shared-key access is allowed only on
+  `units/a07-storage-access/e04-create-and-use-sas/up.bicep` and
+  `solutions/a07-storage-access/e04-create-and-use-sas/up.bicep` (SAS, stored access
+  policies, and key rotation require it; the lab firewall admits only the student IP
+  and expires after 8h). Path-scoped PSRule suppression of `Azure.Storage.LocalAuth`
+  only; see `ps-rule.yaml` and `.ps-rule/A07-e04-localauth.Rule.yaml`. A07 Notes in
+  section 5 no longer treat the suppression as pending.
 
 - 0.3.1 (26 November 2026): `[CLI]` script exercises may declare that the starter
   fails its tests (Nathan's rule that exercises fail until worked). An exercise whose
