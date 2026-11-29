@@ -51,7 +51,7 @@ Queries (all `currencyCode=USD`, `https://prices.azure.com/api/retail/prices?$fi
 | One 1-hour test session: LB + PIP + two B1s + two S4 disks | **$0.0550** | — |
 | Two B1s Linux + two S4 disks (add when `deployBackendVm=true`, left running) | ~$0.0250 | ~$18.25 |
 
-One 1-hour test session with backends arithmetic: `$0.025 + $0.005 + (2 × $0.0104) + (2 × $1.536 / 730) = $0.030 + $0.0208 + $0.004208… = $0.0550`. **Partial hour on the LB rule meter bills as a full hour.**
+One 1-hour test session with backends arithmetic: `$0.025 + $0.005 + (2 × $0.0104) + (2 × $1.536 / 730) = $0.030 + $0.0208 + $0.004208… = $0.0550`. **Partial hour on the LB rule meter bills as a full hour** ([Load Balancer pricing FAQ](https://azure.microsoft.com/pricing/details/load-balancer/)).
 
 Leaving the Standard LB and PIP running costs about **$22 a month** plus any VMs. Tear down the same day: `pwsh -File ../../../scripts/lab/lab-down.ps1 -Path .`.
 

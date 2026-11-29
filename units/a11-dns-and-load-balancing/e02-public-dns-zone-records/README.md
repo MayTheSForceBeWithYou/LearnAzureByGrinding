@@ -40,10 +40,9 @@ Queries (all `currencyCode=USD`, `https://prices.azure.com/api/retail/prices?$fi
 | Combination | Est. |
 |---|---|
 | One public zone, zero queries, left a calendar month | **$0.50** |
-| Same zone, torn down the same day (daily proration of the monthly zone fee) | **~$0.02** |
 | Lab queries | typically **$0** |
 
-The **$0.50 / zone / month** meter runs whether or not you delegate the domain and whether or not anyone queries it. Tear down the same day: `pwsh -File ../../../scripts/lab/lab-down.ps1 -Path .`.
+The zone fee is **$0.50 per zone per month**; tear down the same day anyway ([Azure DNS pricing](https://azure.microsoft.com/pricing/details/dns/)). Tear down: `pwsh -File ../../../scripts/lab/lab-down.ps1 -Path .`.
 
 **Nothing in this lab is assigned at subscription scope.** While it is up, only the course-tagged resource group is affected. A02's budget must already be in place for `lab-up`.
 
