@@ -43,7 +43,7 @@ BeforeAll {
 
 AfterAll {
     Remove-Item -Path function:global:az -ErrorAction SilentlyContinue
-    Remove-Variable -Name LabUpFake -Scope Global -ErrorAction SilentlyContinue
+    Remove-Variable -Name LabUpFake, LabAzAcctJson, LabAzTenantJson -Scope Global -ErrorAction SilentlyContinue
 }
 
 Describe 'lab-up.ps1 extra-argument pass-through' {
@@ -123,15 +123,13 @@ Describe 'lab-up.ps1 extra-argument pass-through' {
         $joined | Should -Not -Match 'sshPublicKey='
     }
 
-    It 'rejects an unknown extra parameter (exit 2) and does not run up.ps1' {
+    It 'rejects an unknown extra parameter (exit 2) before any az call' {
         $out = & $script:LabUp -Path $script:E06 -EnvFile (New-EnvFile) -BogusLabSwitch *>&1 | Out-String
         $LASTEXITCODE | Should -Be 2
         $out | Should -Match 'unknown argument'
         $out | Should -Match 'BogusLabSwitch'
-        Get-CallLines | Where-Object { $_ -eq 'account show' } | Should -Not -BeNullOrEmpty
-        Get-CallLines | Where-Object { $_ -eq 'consumption budget list' } | Should -Not -BeNullOrEmpty
+        @(Get-CallLines).Count | Should -Be 0
         @(Get-DeployArgs).Count | Should -Be 0
-        (Get-CallLines | Where-Object { $_ -like 'group create*' }).Count | Should -Be 0
     }
 
     It 'still runs the budget gate before up.ps1 when extra switches are present' {
@@ -143,5 +141,86 @@ Describe 'lab-up.ps1 extra-argument pass-through' {
         $out | Should -Match "no subscription budget named 'lagb-monthly'"
         @(Get-DeployArgs).Count | Should -Be 0
         $out | Should -Not -Match 'AAAAC3NzaC1lZDI1NTE5AAAAIFAKEKEYFORTESTSONLY'
+    }
+
+    It 'forwards pwsh -File colon form -DeployBackendVm:true and -SshPublicKeyPath:/path.pub' {
+        $pub = Join-Path $TestDrive 'id_ed25519.pub'
+        Set-Content -LiteralPath $pub -Value $script:FakePub -NoNewline
+        $out = & $script:LabUp -Path $script:E06 -EnvFile (New-EnvFile) -DeployBackendVm:true -SshPublicKeyPath:$pub *>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0
+        $joined = (Get-DeployArgs) -join ' '
+        $joined | Should -Match 'deployBackendVm=true'
+        $joined | Should -Match ([regex]::Escape("sshPublicKey=$($script:FakePub)"))
+        $out | Should -Not -Match 'AAAAC3NzaC1lZDI1NTE5AAAAIFAKEKEYFORTESTSONLY'
+    }
+
+    It 'treats -DeployBackendVm:false and :0 as off, and :1 as on' {
+        $pub = Join-Path $TestDrive 'id_ed25519.pub'
+        Set-Content -LiteralPath $pub -Value $script:FakePub -NoNewline
+        & $script:LabUp -Path $script:E06 -EnvFile (New-EnvFile) -DeployBackendVm:false -SshPublicKeyPath:$pub *> $null
+        $LASTEXITCODE | Should -Be 0
+        ((Get-DeployArgs) -join ' ') | Should -Not -Match 'deployBackendVm='
+        $script:CallArgs.Clear()
+        & $script:LabUp -Path $script:E06 -EnvFile (New-EnvFile) -DeployBackendVm:0 -SshPublicKeyPath:$pub *> $null
+        $LASTEXITCODE | Should -Be 0
+        ((Get-DeployArgs) -join ' ') | Should -Not -Match 'deployBackendVm='
+        $script:CallArgs.Clear()
+        & $script:LabUp -Path $script:E06 -EnvFile (New-EnvFile) -DeployBackendVm:1 -SshPublicKeyPath:$pub *> $null
+        $LASTEXITCODE | Should -Be 0
+        ((Get-DeployArgs) -join ' ') | Should -Match 'deployBackendVm=true'
+    }
+}
+
+Describe 'Invoke-LabAz redacts secrets when deployment fails' {
+    It 'does not put sshPublicKey contents in the thrown error or captured output' {
+        $key = $script:FakePub
+        function global:az {
+            param([Parameter(ValueFromRemainingArguments)][object[]]$AzRemaining)
+            $cmd = @($AzRemaining | Where-Object { $_ -notin @('--only-show-errors', '--output', 'json') })
+            $line = $cmd -join ' '
+            if ($line -eq 'account show') {
+                $global:LASTEXITCODE = 0
+                return '{"id":"22222222-2222-2222-2222-222222222222","tenantId":"11111111-1111-1111-1111-111111111111","user":{"name":"maytheforce@gmail.com"}}'
+            }
+            $global:LASTEXITCODE = 1
+            "ERROR az $line"
+        }
+        $err = $null
+        try {
+            Invoke-LabAz -Arguments @('deployment', 'group', 'create', '--parameters', "sshPublicKey=$key")
+        } catch {
+            $err = [string]$_.Exception.Message
+        }
+        $err | Should -Not -BeNullOrEmpty
+        $err | Should -Match 'sshPublicKey=<redacted>'
+        $err | Should -Not -Match 'AAAAC3NzaC1lZDI1NTE5AAAAIFAKEKEYFORTESTSONLY'
+        $err | Should -Not -Match ([regex]::Escape($key))
+    }
+
+    It 'lab-up catch does not print the key when az deployment group create fails' {
+        $pub = Join-Path $TestDrive 'id_ed25519.pub'
+        Set-Content -LiteralPath $pub -Value $script:FakePub -NoNewline
+        $global:LabAzAcctJson = '{"id":"22222222-2222-2222-2222-222222222222","tenantId":"11111111-1111-1111-1111-111111111111","user":{"name":"maytheforce@gmail.com"}}'
+        $global:LabAzTenantJson = '[{"tenantId":"11111111-1111-1111-1111-111111111111","displayName":"Default Directory","defaultDomain":"maytheforcegmail.onmicrosoft.com","domains":["maytheforcegmail.onmicrosoft.com"]}]'
+        function global:az {
+            param([Parameter(ValueFromRemainingArguments)][object[]]$AzRemaining)
+            $cmd = @($AzRemaining | Where-Object { $_ -notin @('--only-show-errors', '--output', 'json') })
+            $line = $cmd -join ' '
+            if ($line -eq 'account show') { $global:LASTEXITCODE = 0; return $global:LabAzAcctJson }
+            if ($line -eq 'account tenant list') { $global:LASTEXITCODE = 0; return $global:LabAzTenantJson }
+            if ($line -eq 'consumption budget list') { $global:LASTEXITCODE = 0; return '[{"name":"lagb-monthly","amount":"25"}]' }
+            if ($line.StartsWith('group create')) { $global:LASTEXITCODE = 0; return '{"name":"created"}' }
+            if ($line.StartsWith('deployment group create')) {
+                $global:LASTEXITCODE = 1
+                return "ERROR az $line"
+            }
+            $global:LASTEXITCODE = 1
+            "unexpected az $line"
+        }
+        $out = & $script:LabUp -Path $script:E06 -EnvFile (New-EnvFile) -DeployBackendVm -SshPublicKeyPath $pub *>&1 | Out-String
+        $LASTEXITCODE | Should -Be 1
+        $out | Should -Match 'sshPublicKey=<redacted>'
+        $out | Should -Not -Match 'AAAAC3NzaC1lZDI1NTE5AAAAIFAKEKEYFORTESTSONLY'
+        $out | Should -Not -Match ([regex]::Escape($script:FakePub))
     }
 }

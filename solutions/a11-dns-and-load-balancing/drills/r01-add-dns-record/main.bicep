@@ -18,14 +18,10 @@ param zoneName string = 'lagb-a11.net'
 @description('Name of the TXT record to add (relative to the zone).')
 param recordName string = 'verify'
 
-@description('TTL in seconds.')
-param ttl int = 3600
-
 output location string = location
 output tags object = tags
 output zoneName string = zoneName
 output recordName string = recordName
-output ttl int = ttl
 
 // ---- Your resources go below this line. ----
 // Child TXT (or SRV) on an existing public zone. TTL is on the record set.

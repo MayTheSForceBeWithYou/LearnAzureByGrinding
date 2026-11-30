@@ -34,12 +34,33 @@ class LabGuardRefusal : System.Exception {
 
 function Stop-Lab([string[]]$Reasons) { throw [LabGuardRefusal]::new($Reasons) }
 
+function Get-LabAzShownArguments {
+    <# Display copy of az argv with secret-bearing name=value tokens redacted. Never log the raw args. #>
+    param([AllowEmptyCollection()][AllowNull()][string[]]$Arguments)
+    @($Arguments | ForEach-Object {
+        if ($null -eq $_) { return $_ }
+        $_ -replace '^(?i)(sshPublicKey|adminPublicKey|adminPassword)=.*$', '$1=<redacted>'
+    })
+}
+
+function Get-LabAzShownText {
+    <# Same redaction for free-form CLI output / exception text. #>
+    param([AllowNull()][string]$Text)
+    if ($null -eq $Text -or $Text -eq '') { return $Text }
+    $Text -replace '(?im)(sshPublicKey|adminPublicKey|adminPassword)=.*$', '$1=<redacted>'
+}
+
 function Invoke-LabAz {
     <# The only call to the real Azure CLI. Returns parsed JSON (or $null for empty output). Mocked in tests. #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string[]]$Arguments)
+    $shown = Get-LabAzShownArguments -Arguments $Arguments
+    Write-Verbose ("az {0}" -f ($shown -join ' '))
     $out = & az @Arguments --only-show-errors --output json 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "az $($Arguments -join ' ') failed (exit $LASTEXITCODE): $(@($out) -join ' ')" }
+    if ($LASTEXITCODE -ne 0) {
+        $shownOut = Get-LabAzShownText -Text ((@($out) | ForEach-Object { "$_" }) -join ' ')
+        throw "az $($shown -join ' ') failed (exit $LASTEXITCODE): $shownOut"
+    }
     $text = (@($out) -join "`n").Trim()
     if (-not $text) { return $null }
     $text | ConvertFrom-Json -Depth 50
@@ -230,6 +251,8 @@ function Start-LabDeployment {
     $a = @('deployment', 'group', 'create', '--resource-group', $ResourceGroup, '--name', $Name, '--template-file', $TemplateFile)
     if ($ParameterFile) { $a += @('--parameters', $ParameterFile) }
     if ($Parameters.Count) { $a += @('--parameters') + $Parameters }
+    $shown = Get-LabAzShownArguments -Arguments $a
+    Write-Verbose ("az {0}" -f ($shown -join ' '))
     if ($PSCmdlet.ShouldProcess($ResourceGroup, "deploy $(Split-Path $TemplateFile -Leaf)")) { Invoke-LabAz -Arguments $a }
 }
 
@@ -240,6 +263,8 @@ function Start-LabSubscriptionDeployment {
         [string]$Name = ('lagb-sub-' + [datetime]::UtcNow.ToString('yyyyMMddHHmmss')))
     $a = @('deployment', 'sub', 'create', '--location', $Location, '--name', $Name, '--template-file', $TemplateFile)
     if ($Parameters.Count) { $a += @('--parameters') + $Parameters }
+    $shown = Get-LabAzShownArguments -Arguments $a
+    Write-Verbose ("az {0}" -f ($shown -join ' '))
     if ($PSCmdlet.ShouldProcess("subscription", "deploy $(Split-Path $TemplateFile -Leaf) at subscription scope")) { Invoke-LabAz -Arguments $a }
 }
 
@@ -370,7 +395,7 @@ function Get-LabLeftovers {
     [pscustomobject]@{ Rows = @($left); Persistent = @($keep); DeletedKeyVaults = $deletedKv }
 }
 
-Export-ModuleMember -Function Invoke-LabAz, Get-LabRoot, Read-LabEnv, Get-LabScope, Test-CorporateTenant, Assert-LabContext,
+Export-ModuleMember -Function Invoke-LabAz, Get-LabAzShownArguments, Get-LabAzShownText, Get-LabRoot, Read-LabEnv, Get-LabScope, Test-CorporateTenant, Assert-LabContext,
 Test-LabBudget, New-LabTags, Get-LabResourceGroupName, New-LabResourceGroup, Start-LabDeployment, Get-CourseResourceGroups,
 Get-SoftDeleteWarnings, Get-ResourceRisk, Remove-LabResourceGroup, Get-LabLeftovers,
 Start-LabSubscriptionDeployment, Get-LabGuardrailTags, New-LabGuardrailsGroup, Test-LabPersistent

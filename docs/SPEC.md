@@ -1966,7 +1966,9 @@ The short list is in the 0.3 changelog.
   `lab-up.ps1` forwards extra arguments declared by the exercise `up.ps1`
   (`-DeployBackendVm`, `-SshPublicKeyPath`, `-DeployBastion`, `-DeployTestVm`)
   after inspecting `(Get-Command $upScript).Parameters`; unknown names are
-  rejected (exit 2). Guards still run before `up.ps1`.
+  rejected (exit 2) before any `az` call. Guards still run before `up.ps1` on
+  valid runs. Lab error output redacts `sshPublicKey` / `adminPublicKey` /
+  `adminPassword` values so a failed deploy cannot leak a key.
 
 - 0.3.3 (28 November 2026): A09 empty-NSG ordering — A09 associates empty NSGs
   with subnets; custom `securityRules` wait until A10. A10 Bastion: Developer SKU

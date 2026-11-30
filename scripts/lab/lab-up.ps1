@@ -68,6 +68,30 @@ function Resolve-UpScriptParameter {
     $null
 }
 
+function ConvertTo-LabUpSwitchValue {
+    param(
+        [Parameter(Mandatory)]$Raw,
+        [Parameter(Mandatory)][string]$Name
+    )
+    if ($Raw -is [bool]) { return $Raw }
+    if ($Raw -is [byte] -or $Raw -is [int16] -or $Raw -is [int] -or $Raw -is [long]) { return [bool]$Raw }
+    $bit = "$Raw".Trim().TrimStart('$')
+    if ($bit -match '^(?i)true|1$') { return $true }
+    if ($bit -match '^(?i)false|0$') { return $false }
+    throw "lab-up: cannot convert '$Raw' to a switch value for -$Name."
+}
+
+function Test-LabUpLooksLikeParamName {
+    param($Token, [System.Collections.IDictionary]$Declared, [string[]]$Skip)
+    if ($null -eq $Token -or $Token -is [bool] -or $Token -is [byte] -or $Token -is [int16] -or $Token -is [int] -or $Token -is [long]) {
+        return $false
+    }
+    $text = [string]$Token
+    if ($text -notmatch '^-([A-Za-z_][\w]*)') { return $false }
+    $given = $Matches[1]
+    [bool](Resolve-UpScriptParameter -Declared $Declared -Skip $Skip -Given $given)
+}
+
 function ConvertTo-UpScriptPassthrough {
     param(
         [Parameter(Mandatory)][string]$UpScript,
@@ -108,36 +132,44 @@ function ConvertTo-UpScriptPassthrough {
         }
         $meta = $declared[$resolved]
         $isSwitch = [bool]$meta.SwitchParameter
+        $takeValue = $false
+        $value = $null
 
-        if ($hasInline) {
+        if ($hasInline -and "$inline" -ne '') {
+            $value = $inline
+            $takeValue = $true
+            $i++
+        } elseif ($hasInline) {
+            if ($i + 1 -ge $list.Count) { throw "lab-up: -$nameToken requires a value." }
+            $value = $list[$i + 1]
+            $takeValue = $true
+            $i += 2
+        } else {
+            $hasNext = ($i + 1) -lt $list.Count
+            $nextIsParam = $hasNext -and (Test-LabUpLooksLikeParamName -Token $list[$i + 1] -Declared $declared -Skip $skip)
             if ($isSwitch) {
-                $bit = $inline.Trim().TrimStart('$')
-                $splat[$resolved] = [System.Convert]::ToBoolean($bit)
+                if ($hasNext -and -not $nextIsParam) {
+                    $value = $list[$i + 1]
+                    $takeValue = $true
+                    $i += 2
+                } else {
+                    $value = $true
+                    $takeValue = $true
+                    $i++
+                }
             } else {
-                $splat[$resolved] = $inline
+                if (-not $hasNext -or $nextIsParam) { throw "lab-up: -$nameToken requires a value." }
+                $value = $list[$i + 1]
+                $takeValue = $true
+                $i += 2
             }
-            $i++
-            continue
         }
+        if (-not $takeValue) { throw "lab-up: -$nameToken requires a value." }
         if ($isSwitch) {
-            $splat[$resolved] = $true
-            $i++
-            continue
+            $splat[$resolved] = ConvertTo-LabUpSwitchValue -Raw $value -Name $nameToken
+        } else {
+            $splat[$resolved] = $value
         }
-        if ($i + 1 -ge $list.Count) {
-            throw "lab-up: -$nameToken requires a value."
-        }
-        $next = $list[$i + 1]
-        $nextText = [string]$next
-        if ($nextText -match '^-([A-Za-z_][\w]*)') {
-            $peek = $Matches[1]
-            $peekResolved = Resolve-UpScriptParameter -Declared $declared -Skip $skip -Given $peek
-            if ($peekResolved) {
-                throw "lab-up: -$nameToken requires a value."
-            }
-        }
-        $splat[$resolved] = $next
-        $i += 2
     }
     $splat
 }
@@ -151,6 +183,15 @@ try {
     $unit = Split-Path (Split-Path $dir -Parent) -Leaf
     $labEnv = Read-LabEnv -Path $EnvFile
     $scope = Get-LabScope -Unit $unit
+    $upScript = Join-Path $dir 'up.ps1'
+    $extra = [ordered]@{}
+    if (Test-Path -LiteralPath $upScript) {
+        $extra = ConvertTo-UpScriptPassthrough -UpScript $upScript -Remaining $RemainingArguments
+    } elseif ($RemainingArguments -and @($RemainingArguments).Count -gt 0) {
+        Write-Host 'lab-up: extra arguments are only forwarded when the exercise ships up.ps1.'
+        exit 2
+    }
+
     $ctx = Assert-LabContext -LabEnv $labEnv -Scope $scope
     Write-Host "lab-up: $scope scope OK (tenant $($ctx.TenantId)$(if ($scope -eq 'Resource') { ", subscription $($ctx.SubscriptionId)" }))"
     $tags = New-LabTags -Unit $unit -ExerciseId $id -Owner $labEnv.owner -ExpiresInHours $ExpiresInHours
@@ -164,9 +205,7 @@ try {
         }
     }
 
-    $upScript = Join-Path $dir 'up.ps1'
     if (Test-Path -LiteralPath $upScript) {
-        $extra = ConvertTo-UpScriptPassthrough -UpScript $upScript -Remaining $RemainingArguments
         $upSplat = @{
             Context = $ctx
             Tags    = $tags
@@ -177,10 +216,6 @@ try {
         & $upScript @upSplat
         Write-Host "lab-up: up.ps1 finished for $id$(if ($WhatIfPreference) { ' (dry run)' })"
         exit 0
-    }
-    if ($RemainingArguments -and @($RemainingArguments).Count -gt 0) {
-        Write-Host 'lab-up: extra arguments are only forwarded when the exercise ships up.ps1.'
-        exit 2
     }
     if ($scope -eq 'Entra') { Write-Host "lab-up: Entra-scope labs ship an up.ps1; $Path has none"; exit 2 }
 
@@ -197,8 +232,8 @@ try {
         Write-Host "lab guard refused: no subscription budget named '$($labEnv.budgetName)' with amount > 0 (az consumption budget list). Do the A02 budget lab first (SPEC 10.3), or pass -BudgetOverride to deploy anyway (console warning only)." -ForegroundColor Red
         exit 3
     }
-    $msg = [string]$_.Exception.Message
-    if ($msg -like 'lab-up: unknown argument*' -or $msg -like 'lab-up: unexpected extra*' -or $msg -like 'lab-up: *requires a value*' -or $msg -like 'lab-up: *ambiguous*') {
+    $msg = Get-LabAzShownText -Text ([string]$_.Exception.Message)
+    if ($msg -like 'lab-up: unknown argument*' -or $msg -like 'lab-up: unexpected extra*' -or $msg -like 'lab-up: *requires a value*' -or $msg -like 'lab-up: *ambiguous*' -or $msg -like 'lab-up: cannot convert*') {
         Write-Host $msg -ForegroundColor Red
         exit 2
     }
