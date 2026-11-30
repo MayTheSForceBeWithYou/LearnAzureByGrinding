@@ -1,0 +1,9 @@
+# Notes
+
+**Why it is correct.** Three `lagb-c2-*` VNets (hub `10.100.0.0/16`, spokes `10.101.0.0/16` and `10.102.0.0/16`), four both-way peerings with `allowVirtualNetworkAccess: true`, `allowForwardedTraffic: true`, `allowGatewayTransit` and `useRemoteGateways` **false** (no VPN/ER gateway in this file), NSGs `nsg-spoke1` / `nsg-spoke2` on the spoke subnets (plus empty `nsg-hub` on the hub subnet), and private zone `hub.lagb.internal` at `location: 'global'` with a resolution link to each VNet. Lab files (`up.bicep`, `up.bicepparam`, `up.ps1`, `down.ps1`) are byte-identical to the starter; Bastion is opt-in there (`deployBastion` default false), not in `main.bicep`. Sources: <https://learn.microsoft.com/azure/virtual-network/virtual-network-manage-peering>, <https://learn.microsoft.com/azure/dns/private-dns-virtual-network-links>.
+
+**Numbers / SKUs.** Peering API `2024-05-01`. Zone API `2024-06-01`. Hub subnet `10.100.0.0/24`; spokes `10.101.0.0/24` and `10.102.0.0/24`. Lab Bastion Basic needs `AzureBastionSubnet` **/26** and a **Standard static** public IP. Sources: <https://learn.microsoft.com/azure/bastion/configuration-settings>, <https://learn.microsoft.com/azure/bastion/bastion-sku-comparison>. Developer is not offered in East US (Regional availability re-checked 2026-11-29; East US 2 is listed; course labs use East US).
+
+**Alternatives.** Enabling auto-registration on exactly one of the three links is valid (one registration zone per VNet). `allowForwardedTraffic: false` still peers; this file turns it on so spoke-to-spoke via a future hub NVA would be allowed. Do not add a VPN gateway or Azure Firewall.
+
+**The usual mistake.** One-way peering (stays `Initiated`), overlapping prefixes, zone location `eastus`, `useRemoteGateways: true` with no hub gateway, or putting Bastion Basic in `main.bicep` instead of the optional lab switch.
