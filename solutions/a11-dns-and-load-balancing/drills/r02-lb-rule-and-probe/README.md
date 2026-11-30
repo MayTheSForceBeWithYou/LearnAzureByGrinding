@@ -2,7 +2,7 @@
 
 ## Skill
 
-Declare **one** Standard `Microsoft.Network/loadBalancers` resource with a TCP probe on port **5000** in `properties.probes` and a **5000 → 5000** TCP rule in `properties.loadBalancingRules` whose `probe.id` references that probe.
+Declare **one** Standard `Microsoft.Network/loadBalancers` resource as a **fresh** definition (not a patch of an existing LB) with a TCP probe on port **5000** in `properties.probes` and a **5000 → 5000** TCP rule in `properties.loadBalancingRules` whose `probe.id` references that probe. Default name is `lbi-a11r02-drill`. Do **not** deploy this over e03's `lbi-a11e03-app`: a fresh definition would replace that LB's probes and rules.
 
 Hint: [Load Balancer Bicep template](https://learn.microsoft.com/azure/templates/microsoft.network/loadbalancers) — `loadBalancers/probes` and `loadBalancers/loadBalancingRules` can't be deployed as standalone resources, so they go inside the load balancer.
 
