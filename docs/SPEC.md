@@ -1963,6 +1963,10 @@ The short list is in the 0.3 changelog.
   C2 Bastion is Basic, optional and default off, torn down the same day: Developer
   is not offered in East US (Learn bastion-sku-comparison Regional availability,
   checked 2026-11-28 and re-checked 2026-11-29).
+  `lab-up.ps1` forwards extra arguments declared by the exercise `up.ps1`
+  (`-DeployBackendVm`, `-SshPublicKeyPath`, `-DeployBastion`, `-DeployTestVm`)
+  after inspecting `(Get-Command $upScript).Parameters`; unknown names are
+  rejected (exit 2). Guards still run before `up.ps1`.
 
 - 0.3.3 (28 November 2026): A09 empty-NSG ordering — A09 associates empty NSGs
   with subnets; custom `securityRules` wait until A10. A10 Bastion: Developer SKU

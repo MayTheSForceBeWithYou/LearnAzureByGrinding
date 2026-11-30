@@ -343,7 +343,8 @@ The unedited example is refused (placeholder all-zero GUIDs, and the two tenants
 ### What the scripts do once the guard passes
 
 Order in `lab-up`: `LAB` tag → `Read-LabEnv` → scope → `Assert-LabContext` → tags → budget gate →
-`up.ps1` (if present, then exit) → Entra lab without `up.ps1` exits 2 → resource group + deployment.
+inspect `up.ps1` parameters and splat extras → `up.ps1` (if present, then exit) → Entra lab
+without `up.ps1` exits 2 → resource group + deployment. Extra arguments never skip the guards.
 
 - **lab-up**: requires the `LAB` tag; creates `<prefix>-<exercise-id>` with tags from `New-LabTags`:
   `course`, `unit` (the unit folder name), `exercise`, `expires`, `owner` (SPEC 10.2); deploys
@@ -387,10 +388,18 @@ Contract for any `up.ps1`:
 
 - `lab-up` calls `& up.ps1 -Context <ctx> -Tags <tags> -LabEnv <env> -WhatIf:<bool>` **after**
   `Read-LabEnv`, `Assert-LabContext` (tenant, subscription, corporate checks), and the budget gate
-  (skipped for A02) have passed. `-Context` has `TenantId`, `SubscriptionId`, `User`; `-Tags` is the
-  `New-LabTags` dictionary; `-LabEnv` is the parsed `.lab-env.json` (`budgetName`, `budgetAmount`,
-  `budgetContactEmail`, `guardrailsResourceGroup`, `prefix`, `location`, `owner`, …).
-- Declare `[CmdletBinding(SupportsShouldProcess)] param($Context, $Tags, $LabEnv)`.
+  (skipped for A02) have passed. Extra switches declared on that `up.ps1` (for example
+  `-DeployBackendVm`, `-SshPublicKeyPath`, `-DeployTestVm`, `-DeployBastion`) are collected with
+  `[Parameter(ValueFromRemainingArguments)]`, filtered through `(Get-Command $upScript).Parameters`,
+  and splatted only when the name (or a unique prefix) matches a declared parameter other than
+  `Context` / `Tags` / `LabEnv` / common parameters. An unknown extra name is refused (exit 2).
+  Values are never written to the console; in particular SSH public-key **contents** are never
+  logged (at most `up.ps1` prints the `.pub` path). `-Context` has `TenantId`, `SubscriptionId`,
+  `User`; `-Tags` is the `New-LabTags` dictionary; `-LabEnv` is the parsed `.lab-env.json`
+  (`budgetName`, `budgetAmount`, `budgetContactEmail`, `guardrailsResourceGroup`, `prefix`,
+  `location`, `owner`, …).
+- Declare `[CmdletBinding(SupportsShouldProcess)] param($Context, $Tags, $LabEnv)` plus any
+  optional lab switches. Extra names that `up.ps1` does not declare are not forwarded.
 - Every Azure call goes through LabGuard functions (`Invoke-LabAz`, `New-LabGuardrailsGroup`,
   `Start-LabSubscriptionDeployment`, `New-LabResourceGroup`, …), never `az` directly, so the mocked
   tests see it. Never `az login`, `Connect-AzAccount`, `az account set`, or any sign-in; the guard has

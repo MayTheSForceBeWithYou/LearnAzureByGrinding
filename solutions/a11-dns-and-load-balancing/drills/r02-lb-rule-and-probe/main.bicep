@@ -36,48 +36,68 @@ output probeName string = probeName
 output ruleName string = ruleName
 
 // ---- Your resources go below this line. ----
-// Child TCP probe and load-balancing rule on an existing LB. Probe port must reach the backend.
+// Nested probes and loadBalancingRules on one loadBalancers resource. The child types
+// Microsoft.Network/loadBalancers/probes and .../loadBalancingRules are read-only.
+// https://learn.microsoft.com/azure/templates/microsoft.network/loadbalancers/probes
 // https://learn.microsoft.com/azure/templates/microsoft.network/loadbalancers
-// https://learn.microsoft.com/azure/load-balancer/load-balancer-custom-probe-overview
-resource lb 'Microsoft.Network/loadBalancers@2024-05-01' existing = {
+resource lb 'Microsoft.Network/loadBalancers@2024-05-01' = {
   name: lbName
-}
-
-// Bicep 0.49.2 types mark probes/rules as existing-only (nested on the parent LB). ARM still
-// deploys them as child resources, which this drill grades. Type-inaccuracy disable, not a missing resource.
-#disable-next-line BCP245 BCP246
-resource probe 'Microsoft.Network/loadBalancers/probes@2024-05-01' = {
-  parent: lb
-  name: probeName
-  #disable-next-line BCP073
-  properties: {
-    protocol: 'Tcp'
-    port: 5000
-    intervalInSeconds: 5
-    numberOfProbes: 2
+  location: location
+  tags: tags
+  sku: {
+    name: 'Standard'
+    tier: 'Regional'
   }
-}
-
-#disable-next-line BCP245 BCP246
-resource rule 'Microsoft.Network/loadBalancers/loadBalancingRules@2024-05-01' = {
-  parent: lb
-  name: ruleName
-  #disable-next-line BCP073
   properties: {
-    frontendIPConfiguration: {
-      id: resourceId('Microsoft.Network/loadBalancers/frontendIPConfigurations', lbName, frontendName)
-    }
-    backendAddressPool: {
-      id: resourceId('Microsoft.Network/loadBalancers/backendAddressPools', lbName, backendPoolName)
-    }
-    probe: {
-      id: probe.id
-    }
-    protocol: 'Tcp'
-    frontendPort: 5000
-    backendPort: 5000
-    idleTimeoutInMinutes: 4
-    loadDistribution: 'Default'
-    enableFloatingIP: false
+    frontendIPConfigurations: [
+      {
+        name: frontendName
+        properties: {
+          privateIPAddress: '10.11.1.10'
+          privateIPAllocationMethod: 'Static'
+          subnet: {
+            id: resourceId('Microsoft.Network/virtualNetworks/subnets', 'vnet-a11e03-app', 'app')
+          }
+        }
+      }
+    ]
+    backendAddressPools: [
+      {
+        name: backendPoolName
+      }
+    ]
+    probes: [
+      {
+        name: probeName
+        properties: {
+          protocol: 'Tcp'
+          port: 5000
+          intervalInSeconds: 5
+          numberOfProbes: 2
+        }
+      }
+    ]
+    loadBalancingRules: [
+      {
+        name: ruleName
+        properties: {
+          frontendIPConfiguration: {
+            id: resourceId('Microsoft.Network/loadBalancers/frontendIPConfigurations', lbName, frontendName)
+          }
+          backendAddressPool: {
+            id: resourceId('Microsoft.Network/loadBalancers/backendAddressPools', lbName, backendPoolName)
+          }
+          probe: {
+            id: resourceId('Microsoft.Network/loadBalancers/probes', lbName, probeName)
+          }
+          protocol: 'Tcp'
+          frontendPort: 5000
+          backendPort: 5000
+          idleTimeoutInMinutes: 4
+          loadDistribution: 'Default'
+          enableFloatingIP: false
+        }
+      }
+    ]
   }
 }

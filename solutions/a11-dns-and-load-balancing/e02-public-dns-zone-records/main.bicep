@@ -38,6 +38,19 @@ resource www 'Microsoft.Network/dnsZones/A@2018-05-01' = {
   }
 }
 
+resource mailA 'Microsoft.Network/dnsZones/A@2018-05-01' = {
+  parent: zone
+  name: 'mail'
+  properties: {
+    TTL: 3600
+    ARecords: [
+      {
+        ipv4Address: '203.0.113.11'
+      }
+    ]
+  }
+}
+
 resource mail 'Microsoft.Network/dnsZones/MX@2018-05-01' = {
   parent: zone
   name: 'mail'
