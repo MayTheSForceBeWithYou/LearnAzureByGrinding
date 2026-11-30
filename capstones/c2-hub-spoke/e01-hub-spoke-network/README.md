@@ -26,7 +26,7 @@ From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* wo
 
 Optional. **Cost class:** the hub-spoke itself (VNets, NSGs, private DNS, peering) is effectively **$0**. Optional Bastion **Basic** plus a Standard static public IP is off by default. Developer is not offered here: Learn's Developer region list does not include East US (checked 2026-11-28; East US 2 is listed), and course labs use East US. Source: <https://learn.microsoft.com/azure/bastion/bastion-sku-comparison> (Regional availability).
 
-`up.bicep` deploys the hub-spoke topology. `deployBastion` default `false`. When true, it adds `AzureBastionSubnet` `/26` in the hub and a Basic Bastion with a Standard static PIP. Pass `-DeployBastion` on `up.ps1`. There is no location override in `up.bicep`; lab-up overlays `.lab-env.json` location. Tear down the same day.
+`up.bicep` deploys the hub-spoke topology. `deployBastion` default `false`. When true, it adds `AzureBastionSubnet` `/26` in the hub and a Basic Bastion with a Standard static PIP. Pass `-DeployBastion` through lab-up. Example: `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeployBastion`. There is no location override in `up.bicep`; lab-up overlays `.lab-env.json` location. Tear down the same day.
 
 **Cost class (East US, USD, Retail Prices API, queried 2026-11-29 23:42 UTC).** Month = 730 hours. Official pages: [Bastion](https://azure.microsoft.com/pricing/details/azure-bastion/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/).
 
@@ -43,7 +43,7 @@ Queries (all `currencyCode=USD`, `https://prices.azure.com/api/retail/prices?$fi
 | Basic Bastion + Standard static PIP | $0.195 | **~$142.35** |
 | One 1-hour test session with Bastion | **$0.195** | — |
 
-Leaving Basic running costs about **$140–$220 a month plus the IP**. Tear down the same day: `pwsh -File ../../../scripts/lab/lab-down.ps1 -Path .`.
+Leaving Bastion Basic running costs about **$139/month** (Basic gateway $0.19/hour × 730 = $138.70) plus about **$3.65/month** for the Standard static public IP ($0.005/hour × 730). Tear down the same day: `pwsh -File ../../../scripts/lab/lab-down.ps1 -Path .`.
 
 **Nothing in this lab is assigned at subscription scope.** While it is up, only the course-tagged resource group is affected. A02's budget must already be in place for `lab-up`.
 

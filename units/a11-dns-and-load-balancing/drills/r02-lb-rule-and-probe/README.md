@@ -2,7 +2,7 @@
 
 ## Skill
 
-Add a TCP health probe and a load-balancing rule on port **5000** as children of an existing load balancer. This is the motion that extends an LB without rewriting the whole resource.
+Add a TCP health probe and a load-balancing rule on port **5000** as nested `properties.probes` and `properties.loadBalancingRules` on one `Microsoft.Network/loadBalancers` resource. `Microsoft.Network/loadBalancers/probes` is not a deployable child type.
 
 ## Rules
 

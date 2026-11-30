@@ -12,19 +12,23 @@ Describe 'a11-r02-lb-rule-and-probe' {
     }
 
     It 'adds a TCP probe and rule on port 5000' {
-        $probes = @(Get-TemplateResources -Template $template -Type 'Microsoft.Network/loadBalancers/probes')
-        $probes.Count | Should -BeGreaterThan 0
-        $probe5000 = @($probes | Where-Object { "$($_.Resource.properties.port)" -eq '5000' })
-        $probe5000.Count | Should -BeGreaterThan 0
-        "$($probe5000[0].Resource.properties.protocol)" | Should -Be 'Tcp'
-        $rules = @(Get-TemplateResources -Template $template -Type 'Microsoft.Network/loadBalancers/loadBalancingRules')
-        $rules.Count | Should -BeGreaterThan 0
+        $lbs = @(Get-TemplateResources -Template $template -Type 'Microsoft.Network/loadBalancers')
+        $lbs.Count | Should -Be 1
+        $probes = @($lbs[0].Resource.properties.probes)
+        $probes.Count | Should -Be 1
+        "$($probes[0].properties.port)" | Should -Be '5000'
+        "$($probes[0].properties.protocol)" | Should -Be 'Tcp'
+        $rules = @($lbs[0].Resource.properties.loadBalancingRules)
         $rule5000 = @($rules | Where-Object {
-                "$($_.Resource.properties.frontendPort)" -eq '5000' -and "$($_.Resource.properties.backendPort)" -eq '5000'
+                "$($_.properties.frontendPort)" -eq '5000' -and "$($_.properties.backendPort)" -eq '5000'
             })
         $rule5000.Count | Should -BeGreaterThan 0
-        "$($rule5000[0].Resource.properties.protocol)" | Should -Be 'Tcp'
-        "$($rule5000[0].Resource.properties.probe.id)" | Should -Match 'probes'
+        "$($rule5000[0].properties.protocol)" | Should -Be 'Tcp'
+        $probeId = "$($rule5000[0].properties.probe.id)"
+        $probeName = "$($probes[0].name)"
+        $byResourceId = ($probeId -match 'resourceId\(') -and ($probeId -match 'probes')
+        $byName = [bool]$probeName -and ($probeId.IndexOf($probeName, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
+        ($byResourceId -or $byName) | Should -BeTrue
         $tagParam = $template.parameters.tags
         $tagParam | Should -Not -BeNullOrEmpty
         $tagDefault = $tagParam.defaultValue

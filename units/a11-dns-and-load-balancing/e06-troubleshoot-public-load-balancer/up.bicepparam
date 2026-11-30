@@ -12,5 +12,5 @@ param tags = {
 
 param deployBackendVm = false
 
-// Do not put an SSH key in this file. For backend VMs, pass the switch on up.ps1 instead:
-//   ./up.ps1 -DeployBackendVm -SshPublicKeyPath ~/.ssh/id_ed25519.pub
+// Do not put an SSH key in this file. For backend VMs, pass the switch on lab-up instead:
+//   pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeployBackendVm -SshPublicKeyPath ~/.ssh/id_ed25519.pub
