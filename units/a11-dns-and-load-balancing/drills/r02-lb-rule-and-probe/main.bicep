@@ -12,13 +12,13 @@ param tags object = {
   expires: '2026-12-31T00:00:00Z'
 }
 
-@description('Existing load balancer that receives the probe and rule.')
+@description('Name of the load balancer you declare.')
 param lbName string = 'lbi-a11e03-app'
 
-@description('Existing frontend IP configuration name on that load balancer.')
+@description('Frontend IP configuration name to use on it.')
 param frontendName string = 'fe-internal'
 
-@description('Existing backend pool name on that load balancer.')
+@description('Backend pool name to use on it.')
 param backendPoolName string = 'bepool-app'
 
 @description('Name of the new TCP probe.')

@@ -2,7 +2,9 @@
 
 ## Skill
 
-Add a TCP health probe and a load-balancing rule on port **5000** as nested `properties.probes` and `properties.loadBalancingRules` on one `Microsoft.Network/loadBalancers` resource. `Microsoft.Network/loadBalancers/probes` is not a deployable child type.
+Declare **one** Standard `Microsoft.Network/loadBalancers` resource with a TCP probe on port **5000** in `properties.probes` and a **5000 → 5000** TCP rule in `properties.loadBalancingRules` whose `probe.id` references that probe.
+
+Hint: [Load Balancer Bicep template](https://learn.microsoft.com/azure/templates/microsoft.network/loadbalancers) — `loadBalancers/probes` and `loadBalancers/loadBalancingRules` can't be deployed as standalone resources, so they go inside the load balancer.
 
 ## Rules
 
