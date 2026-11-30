@@ -1,0 +1,34 @@
+{
+  "svc.lagb.internal": [
+    {
+      "name": "api01",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/privateDnsZones/svc.lagb.internal/A/api01",
+      "type": "Microsoft.Network/privateDnsZones/A",
+      "properties": {
+        "fqdn": "api01.svc.lagb.internal.",
+        "ttl": 3600,
+        "aRecords": [
+          {
+            "ipv4Address": "10.51.1.4"
+          }
+        ]
+      }
+    }
+  ],
+  "data.lagb.internal": [
+    {
+      "name": "sql01",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/privateDnsZones/data.lagb.internal/A/sql01",
+      "type": "Microsoft.Network/privateDnsZones/A",
+      "properties": {
+        "fqdn": "sql01.data.lagb.internal.",
+        "ttl": 3600,
+        "aRecords": [
+          {
+            "ipv4Address": "10.51.2.4"
+          }
+        ]
+      }
+    }
+  ]
+}

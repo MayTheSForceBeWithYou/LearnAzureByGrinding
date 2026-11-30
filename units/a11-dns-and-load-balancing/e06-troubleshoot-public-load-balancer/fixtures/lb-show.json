@@ -1,0 +1,29 @@
+{
+  "name": "lbe-a11e06-app",
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/loadBalancers/lbe-a11e06-app",
+  "location": "eastus",
+  "sku": {
+    "name": "Standard",
+    "tier": "Regional"
+  },
+  "properties": {
+    "provisioningState": "Succeeded",
+    "frontendIPConfigurations": [
+      {
+        "name": "fe-public",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/loadBalancers/lbe-a11e06-app/frontendIPConfigurations/fe-public",
+        "properties": {
+          "publicIPAddress": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/publicIPAddresses/pip-a11e06"
+          }
+        }
+      }
+    ],
+    "backendAddressPools": [
+      {
+        "name": "bepool-app",
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/loadBalancers/lbe-a11e06-app/backendAddressPools/bepool-app"
+      }
+    ]
+  }
+}

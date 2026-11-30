@@ -860,7 +860,9 @@ and is a prerequisite for every later `[LAB]`.
   private DNS zone or an internal load balancer is the cheaper default path. Learners
   can create a public zone **without** registrar delegation (section 5, A14 alternative
   path) just to practice records.
-- **Targets:** 5 exercises, 2 drills.
+- **Targets:** 6 exercises, 2 drills. `e05-predict-private-dns-resolution` is the
+  `[PREDICT]` against constructed CLI fixtures and satisfies the section 7.8 PREDICT
+  minimum.
 
 ### A12: Virtual machines, disks, and scale sets
 
@@ -1009,10 +1011,13 @@ offline verify.
   RBAC, and the course budget pattern. Pulls A02–A04 (and A05 only as documentation of
   where identity sits).
 - **C2: `capstones/c2-hub-spoke` — Hub-and-spoke network.** Attempt after A11. Shared
-  hub, two spokes, peering, NSGs, optional Bastion (Developer preferred; Basic/Standard
-  optional and torn down the same day) or a cheaper alternative, DNS. Pulls A09–A11.
-  Cost rules still apply: no Firewall/VPN unless a future decision adds a tightly
-  scoped, immediately deleted `[LAB]`.
+  hub, two spokes, peering, NSGs, optional Bastion **Basic** (default off; torn down the
+  same day) or a cheaper alternative, DNS. Pulls A09–A11. Developer SKU is not offered
+  in East US (Learn
+  [bastion-sku-comparison](https://learn.microsoft.com/azure/bastion/bastion-sku-comparison)
+  Regional availability, checked 2026-11-28 and re-checked 2026-11-29; East US 2 is
+  listed; course labs use East US). Cost rules still apply: no Firewall/VPN unless a
+  future decision adds a tightly scoped, immediately deleted `[LAB]`.
 - **C3: `capstones/c3-three-tier` — App, monitoring, and backup.** Attempt after A16. A
   small three-tier (or two-tier, if a VM tier would blow the budget) application:
   network, compute or App Service, storage, Monitor alerts, and a backup policy. Pulls
@@ -1952,6 +1957,18 @@ Resolutions of the exercise/drill review (Jack Gable) and the pedagogy review
 The short list is in the 0.3 changelog.
 
 ## 14. Changelog
+
+- 0.3.4 (29 November 2026): A11 has 6 exercises and 2 drills;
+  `e05-predict-private-dns-resolution` satisfies the section 7.8 PREDICT minimum.
+  C2 Bastion is Basic, optional and default off, torn down the same day: Developer
+  is not offered in East US (Learn bastion-sku-comparison Regional availability,
+  checked 2026-11-28 and re-checked 2026-11-29).
+  `lab-up.ps1` forwards extra arguments declared by the exercise `up.ps1`
+  (`-DeployBackendVm`, `-SshPublicKeyPath`, `-DeployBastion`, `-DeployTestVm`)
+  after inspecting `(Get-Command $upScript).Parameters`; unknown names are
+  rejected (exit 2) before any `az` call. Guards still run before `up.ps1` on
+  valid runs. Lab error output redacts `sshPublicKey` / `adminPublicKey` /
+  `adminPassword` values so a failed deploy cannot leak a key.
 
 - 0.3.3 (28 November 2026): A09 empty-NSG ordering — A09 associates empty NSGs
   with subnets; custom `securityRules` wait until A10. A10 Bastion: Developer SKU

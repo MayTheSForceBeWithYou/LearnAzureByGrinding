@@ -1,0 +1,14 @@
+[
+  {
+    "name": "probe-http",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/loadBalancers/lbe-a11e06-app/probes/probe-http",
+    "properties": {
+      "protocol": "Http",
+      "port": 8080,
+      "requestPath": "/healthz",
+      "intervalInSeconds": 5,
+      "numberOfProbes": 2,
+      "provisioningState": "Succeeded"
+    }
+  }
+]

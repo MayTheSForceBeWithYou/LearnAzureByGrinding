@@ -1,0 +1,45 @@
+{
+  "svc.lagb.internal": [
+    {
+      "name": "link-hub",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/privateDnsZones/svc.lagb.internal/virtualNetworkLinks/link-hub",
+      "location": "global",
+      "properties": {
+        "registrationEnabled": true,
+        "virtualNetwork": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/virtualNetworks/vnet-a11e05-hub"
+        },
+        "provisioningState": "Succeeded",
+        "virtualNetworkLinkState": "Completed"
+      }
+    },
+    {
+      "name": "link-app",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/privateDnsZones/svc.lagb.internal/virtualNetworkLinks/link-app",
+      "location": "global",
+      "properties": {
+        "registrationEnabled": false,
+        "virtualNetwork": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/virtualNetworks/vnet-a11e05-app"
+        },
+        "provisioningState": "Succeeded",
+        "virtualNetworkLinkState": "Completed"
+      }
+    }
+  ],
+  "data.lagb.internal": [
+    {
+      "name": "link-app",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/privateDnsZones/data.lagb.internal/virtualNetworkLinks/link-app",
+      "location": "global",
+      "properties": {
+        "registrationEnabled": true,
+        "virtualNetwork": {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/virtualNetworks/vnet-a11e05-app"
+        },
+        "provisioningState": "Succeeded",
+        "virtualNetworkLinkState": "Completed"
+      }
+    }
+  ]
+}

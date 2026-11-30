@@ -1,0 +1,24 @@
+[
+  {
+    "name": "rule-http",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/loadBalancers/lbe-a11e06-app/loadBalancingRules/rule-http",
+    "properties": {
+      "protocol": "Tcp",
+      "frontendPort": 80,
+      "backendPort": 80,
+      "idleTimeoutInMinutes": 4,
+      "enableFloatingIP": false,
+      "loadDistribution": "Default",
+      "frontendIPConfiguration": {
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/loadBalancers/lbe-a11e06-app/frontendIPConfigurations/fe-public"
+      },
+      "backendAddressPool": {
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/loadBalancers/lbe-a11e06-app/backendAddressPools/bepool-app"
+      },
+      "probe": {
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.Network/loadBalancers/lbe-a11e06-app/probes/probe-http"
+      },
+      "provisioningState": "Succeeded"
+    }
+  }
+]

@@ -14,5 +14,5 @@ param bastionSku = 'Basic'
 
 param deployTestVm = false
 
-// Do not put an SSH key in this file. For the test VM, pass the switch on up.ps1 instead:
-//   ./up.ps1 -DeployTestVm -SshPublicKeyPath ~/.ssh/id_ed25519.pub
+// Do not put an SSH key in this file. For the test VM, pass the switch on lab-up instead:
+//   pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeployTestVm -SshPublicKeyPath ~/.ssh/id_ed25519.pub
