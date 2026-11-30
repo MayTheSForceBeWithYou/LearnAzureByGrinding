@@ -18,7 +18,7 @@ A resource-group-scoped Bicep deployment that declares:
 
 1. **One hub virtual network** and **two spoke virtual networks** with non-overlapping address spaces and at least one subnet each.
 2. **Bidirectional VNet peering** so each hub–spoke pair reaches Connected on both sides. Peering is not transitive; spoke-to-spoke is not required unless the exercise constraints say otherwise.
-3. **NSGs** associated with spoke subnets (and any other associations the exercise requires) that encode the intended allow/deny posture without inventing live effective-rule output in the template.
+3. **NSGs** that exist and are associated with the spoke subnets. The exercise checks association only; rule design is left to the student.
 4. **A private DNS zone** with virtual network links to the hub and both spokes so linked networks can resolve zone records. Autoregistration choices must respect the one-registration-zone-per-VNet limit from A11.
 5. **Optional Bastion** (parameter default **off**). If enabled, use **Basic** in East US: Bastion Developer is free but Learn's Developer region list includes **East US 2** and does not list **East US**. Source: <https://learn.microsoft.com/azure/bastion/bastion-sku-comparison>. Tear Bastion down the same day.
 
@@ -28,7 +28,7 @@ No Azure Firewall, no VPN Gateway, no ExpressRoute. Those remain out of scope pe
 
 | Resource | Rate / note | Lab guidance |
 |----------|-------------|--------------|
-| Hub + spoke VNets, peering, NSGs, private DNS links | No direct VNet/peering/NSG hourly charge; private DNS is low relative to compute | Prefer this path; delete the RG when done |
+| Hub + spoke VNets, peering, NSGs, private DNS links | No direct VNet/peering/NSG hourly charge. A private DNS zone is about **$0.50/zone/month** (pro-rated daily), the same rate SPEC 10.7 lists for Azure DNS zones ([Azure DNS pricing](https://azure.microsoft.com/en-us/pricing/details/dns/)) | Prefer this path; delete the RG when done |
 | Azure Bastion Basic (optional) | ~$0.19/hour + Standard static PIP $0.005/hour | **~$0.39–$0.40 for 2 hours.** Left 730 hours: **~$142**. Bills while deployed |
 | Bastion Developer | Free where offered | **Not offered in East US** (East US 2 is listed). Course labs use East US |
 | Standard public IP (Bastion or other) | $0.005/hour | Bills until the IP resource is deleted |
@@ -56,7 +56,7 @@ The harness compiles the template, checks that it is lint- and PSRule-clean, and
 ## Acceptance checks
 
 - Hub and two spokes exist with non-overlapping address spaces and Connected peering on both sides of each hub–spoke pair.
-- Spoke NSGs are associated as required and encode the intended rules.
+- Spoke NSGs exist and are associated with the spoke subnets; rule design is left to the student.
 - A private DNS zone is linked to hub and both spokes.
 - Bastion is absent unless explicitly enabled; when enabled, it is Basic, tagged, and torn down the same day.
 - Offline `check.ps1` / verify-all structural checks pass on the completed template.
