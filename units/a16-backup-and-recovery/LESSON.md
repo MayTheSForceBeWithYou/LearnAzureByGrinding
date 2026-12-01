@@ -11,7 +11,7 @@ After this unit you can:
 - Create and configure a backup policy without copying exercise retention numbers
 - Explain backup versus restore operations and where reports/alerts live
 - Explain ASR replication and failover, including the 31-day free instance window
-- Name soft-delete behavior that blocks vault deletion and keeps names reserved
+- Name how soft delete delays vault cleanup, and why Learn's pages disagree on whether a vault with soft-deleted items can be deleted
 - Leave no vault, protected instance, or replication behind overnight
 
 ## Foundations
