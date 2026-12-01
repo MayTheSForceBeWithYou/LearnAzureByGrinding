@@ -1,0 +1,17 @@
+[
+  {
+    "name": "FEATURE_FLAG",
+    "slotSetting": false,
+    "value": "green"
+  },
+  {
+    "name": "DB_HOST",
+    "slotSetting": true,
+    "value": "stage-sql"
+  },
+  {
+    "name": "SLOT_ROLE",
+    "slotSetting": true,
+    "value": "staging"
+  }
+]

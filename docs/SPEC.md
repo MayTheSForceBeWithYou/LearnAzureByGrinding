@@ -27,7 +27,7 @@ task bullets in the coverage matrix (section 5.3) are the full official list fro
 November 2026 study-guide fetch, which matches those write-ups at sub-heading level. If a
 later fetch disagrees, the page wins and this file is updated.
 
-Re-fetched 1 December 2026 (changelog 0.3.5, dated 30 November 2026): the live study guide
+Re-fetched 1 December 2026 (changelog 0.3.7, dated 30 November 2026): the live study guide
 heading is **"Skills measured as of April 17, 2026"**, and Create and configure virtual
 machines now lists **Configure encryption at host for Azure virtual machines** instead of
 Azure Disk Encryption. Section 5.3 and A12 were updated so the official bullet is kept;
@@ -919,8 +919,9 @@ and is a prerequisite for every later `[LAB]`.
 - **AZ-104:** Create and configure Azure App Service (plan; plan scaling; create an App
   Service; certificates and TLS; map an existing custom DNS name; backup; networking
   settings; deployment slots).
-- **Goal:** Provision a plan and an app, configure TLS, slots, backup, and networking in
+- **Goal:** Provision a plan and an app, configure TLS, slots, and networking in
   Bicep, scale the plan, and map a custom DNS name when following the live path below.
+  Custom App Service backup is `[CLI]` (a storage SAS cannot live in a file).
 - **Custom DNS (Nathan's path):** use a **subdomain of `skopekreep.com`**, for example
   `az104-lab.skopekreep.com`, so records at the root of `skopekreep.com` are not
   disrupted. Map that name to the App Service and, when the plan allows it, bind an
@@ -932,19 +933,22 @@ and is a prerequisite for every later `[LAB]`.
   the zone until NS records are delegated); and, optionally, buy a cheap domain at a
   third-party registrar (Azure DNS does not sell domains) if they want a live mapping.
   Official DNS FAQ: <https://azure.microsoft.com/en-us/pricing/details/dns/>.
-- **SKU notes:** F1 Free is $0 but does not support custom-domain TLS or deployment
-  slots. **B1 Basic** supports a custom domain and a managed certificate (SNI).
-  **Deployment slots require S1 Standard** (or higher). Slots and custom-domain TLS
-  are **optional** costly labs with `up.bicep` and same-day teardown (section 10.7).
+- **SKU notes:** F1 Free is $0 but does not support custom-domain TLS, deployment
+  slots, or custom backups. **B1 Basic** supports a custom domain, a managed
+  certificate (SNI), and backup/restore of the **production** slot. **Deployment
+  slots require S1 Standard** (or higher). Slots and custom-domain TLS are
+  **optional** costly labs with `up.bicep` and same-day teardown (section 10.7).
 - **Portal / CLI-only:** the live DNS mapping and certificate bind (or the no-domain
-  walkthrough).
+  walkthrough), and custom backup (`az webapp config backup`; SAS at runtime).
 - **Targets:** 7 exercises, 2 drills. Do not raise this target. The author (Jack) may
   combine official bullets into fewer exercises, provided every official AZ-104 bullet
   remains in the section 5.3 coverage matrix and the unit still meets composition
   minimums (section 7.8).
 - **Notes:** Prefer a Free or Linux Basic plan allowed by the lab Policy unless the
   exercise needs slots. Tear down apps and plans in `lab-down`; an empty plan still
-  bills on paid SKUs.
+  bills on paid SKUs. Linux runtime default is `NODE|24-lts` (Learn Bicep F1 sample
+  still ships `node|24-lts`; same stack). Custom backup needs a storage container
+  URL with SAS; Managed Identity is not supported for App Service backup.
 
 ### A15: Azure Monitor, Insights, and Network Watcher
 
@@ -1119,7 +1123,7 @@ unit that teaches it; capstones reuse but do not replace that unit.
 | Create an App Service | A14 | Bicep `[WRITE]` |
 | Configure certificates and TLS for an App Service | A14 | Bicep and/or `[PORTAL]` |
 | Map an existing custom DNS name to an App Service | A14 | Live path: subdomain of `skopekreep.com` (e.g. `az104-lab.skopekreep.com`). Alternative: `*.azurewebsites.net` + optional undelegated Azure DNS zone |
-| Configure backup for an App Service | A14 | Bicep |
+| Configure backup for an App Service | A14 | `[CLI]` (custom backup SAS; not a template) |
 | Configure networking settings for an App Service | A14 | Bicep |
 | Configure deployment slots for an App Service | A14 | Bicep |
 
@@ -1735,7 +1739,7 @@ These are **estimates**, not quotes. They use Microsoft's public Retail Prices A
 (<https://prices.azure.com/api/retail/prices>, `currencyCode=USD`) queried on
 **20 November 2026**, for **East US** (`armRegionName eq 'eastus'`) except where a
 meter is billed globally (Standard Load Balancer, Azure DNS). The ADE lab row was
-re-queried **1 December 2026** (changelog 0.3.5). Official pricing pages
+re-queried **1 December 2026** (changelog 0.3.7). Official pricing pages
 hide dollar amounts unless you are signed in; the API is the official numeric retail
 source, and each row cites the matching pricing page. Actual bills vary by offer,
 agreement, and currency. A 730-hour month is used only to show "left running" risk.
@@ -1748,7 +1752,8 @@ except where a fee is monthly (Backup, Site Recovery instance fees).
 | Azure Bastion, Basic | Basic Gateway + Standard static IPv4 | $0.19/hour + $0.005/hour PIP | Partial hours bill; PIP bills until deleted | **~$0.39–$0.40** for 2 hours. Left 730 hours: **~$142** | [Bastion](https://azure.microsoft.com/en-us/pricing/details/azure-bastion/), [IP addresses](https://azure.microsoft.com/en-us/pricing/details/ip-addresses/) |
 | Azure Bastion, Standard | Standard Gateway (base includes two instances) + Standard static IPv4 | $0.29/hour + $0.005/hour PIP; extra instance $0.14/hour | Same | **~$0.59** for 2 hours. Left 730 hours: **~$215** | Same as Basic |
 | Standard Public IPv4 (static) | Standard IPv4, static, East US | $0.005/hour (~$3.65 / 730 hours) | Bills until the IP resource is deleted, even if the VM is stopped | **~$0.005–$0.01** | [IP addresses](https://azure.microsoft.com/en-us/pricing/details/ip-addresses/) |
-| Azure Disk Encryption lab | ADE feature is free. Representative lab (matches A12 e07): Linux `Standard_B2s_v2` (8 GiB; ADE OS+data floor is 8 GB) + two 32 GB Standard HDD (S4) LRS disks (OS + data) + Key Vault Standard operations. No public IP. `Standard_B1s` ($0.0104/h, 1 GiB) and `Standard_B2s` ($0.0416/h, 4 GiB) are below the OS+data memory floor. E10 Standard SSD (128 GB, used in A12 e02 resize) is $9.60/month, not in this lab. | VM $0.0832/hour (Bsv2 Series Linux, East US); each S4 disk $1.536/month (~$0.0021/hour); KV $0.03 / 10,000 operations | Disks keep billing after the VM is deallocated. Key Vault has purge protection and 90-day soft delete: the vault cannot be purged until retention ends and its name stays reserved | **~$0.17–$0.18** for 2 hours if everything is deleted (`2 × $0.0832 + 4 × $1.536/730`). Leftover compute ~$61/month plus two S4 disks ~$3.07/month | [Linux VMs](https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/en-us/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/en-us/pricing/details/key-vault/), [ADE Linux](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/disk-encryption-overview) |
+| Azure Disk Encryption lab | ADE feature is free. Representative lab (matches A12 e07): Linux `Standard_B2s_v2` (8 GiB; ADE OS+data floor is 8 GB) + two 32 GB Standard HDD (S4) LRS disks (OS + data) + Key Vault Standard operations. No public IP. `Standard_B1s` ($0.0104/h, 1 GiB) and `Standard_B2s` ($0.0416/h, 4 GiB) are below the OS+data memory floor. E10 Standard SSD (128 GB, used in A12 e02 resize) is $9.60/month, not in this lab. | VM $0.0832/hour (Bsv2 Series Linux, East US); each S4 disk $1.536/month (~$0.0021/hour); combined VM+two S4 **~$0.0874/h**; KV $0.03 / 10,000 operations | Disks keep billing after the VM is deallocated. Key Vault has purge protection and 90-day soft delete: the vault cannot be purged until retention ends and its name stays reserved | **~$0.17–$0.18** for 2 hours if everything is deleted (`2 × $0.0832 + 4 × $1.536/730`). Leftover compute ~$61/month plus two S4 disks ~$3.07/month | [Linux VMs](https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/en-us/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/en-us/pricing/details/key-vault/), [ADE Linux](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/disk-encryption-overview) |
+| Auto-shutdown / move-VM lab | Representative A12 e06: Linux `Standard_B1s` + one 32 GB Standard HDD (S4) LRS OS disk. No public IP. Auto-shutdown is mandatory. | VM $0.0104/hour + S4 ~$0.0021/hour = **~$0.0125/h** | Disk keeps billing after the VM is deallocated | **~$0.025** for 2 hours. Leftover ~$9.13/month if left running | [Linux VMs](https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/en-us/pricing/details/managed-disks/) |
 | App Service plan, F1 Free | F1 (Windows or Linux) | $0/hour | Shared CPU; no SLA; **no custom domain TLS, no deployment slots** | **$0.00** (enough for a default `*.azurewebsites.net` app) | [App Service Windows](https://azure.microsoft.com/en-us/pricing/details/app-service/windows/), [App Service Linux](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/) |
 | App Service plan, B1 Basic | B1 | Linux $0.017/hour; Windows $0.075/hour | An empty plan still bills. Custom domain + App Service managed certificate (SNI) are available on Basic+ | **~$0.03–$0.15** for 2 hours (Linux vs Windows) | Same App Service pages |
 | App Service plan, S1 Standard | S1 (needed for **deployment slots**) | Linux $0.095/hour; Windows $0.10/hour | Same empty-plan warning | **~$0.19–$0.20** for 2 hours | Same App Service pages |
@@ -1972,7 +1977,7 @@ The short list is in the 0.3 changelog.
 
 ## 14. Changelog
 
-- 0.3.5 (30 November 2026): A12 keeps the official AZ-104 bullet **Configure
+- 0.3.7 (30 November 2026): A12 keeps the official AZ-104 bullet **Configure
   encryption at host for Azure virtual machines** (study guide as of 17 April 2026,
   re-fetched 1 December 2026 from
   <https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-104>).
@@ -1985,6 +1990,24 @@ The short list is in the 0.3 changelog.
   $1.536/month, E10 LRS $9.60/month, Key Vault Operations $0.03/10K (East US query
   succeeded this fetch; keep the SPEC 10.7 figure). Linux ADE memory floors stay
   2 GB data-only / 8 GB OS+data.
+
+- 0.3.5 (30 November 2026): A14 solutions adopted (7 exercises, 2 drills) so
+  verify-all is green. Linux runtime default stays `NODE|24-lts` (currently
+  supported: Learn Bicep quickstart still defaults `node|24-lts`, fetched
+  2026-12-01; confirm with `az webapp list-runtimes --os linux`). F1: no custom
+  domain, no custom-domain TLS, no slots, no custom backups. B1: custom domain +
+  App Service managed certificate (SNI) and backup/restore of the production
+  slot. Slots need S1+ (Standard 5). Custom-domain bind for
+  `az104-lab.skopekreep.com` is CNAME `az104-lab` → `*.azurewebsites.net` plus
+  TXT `asuid.az104-lab` (Learn custom-domain tutorial). Custom backup is `[CLI]`
+  in e07 because `--container-url` is a storage SAS; Managed Identity is not
+  supported for App Service backup (Learn manage-backup). Sites use
+  `identity.type: 'SystemAssigned'` (`Azure.AppService.ManagedIdentity`); no new
+  PSRule suppressions. APIs `Microsoft.Web/serverfarms@2023-12-01` and
+  `Microsoft.Web/sites@2024-04-01` compile under Bicep 0.49.2. `lab-up.ps1`
+  forwards e06 `-DeployCustomDomain` / `-CustomHostName` by the existing
+  pass-through. East US 1–2 hour labs (Retail 2026-12-01): Linux B1 ~$0.02–$0.03,
+  Linux S1 ~$0.10–$0.19; empty paid plans still bill; same-day teardown.
 
 - 0.3.4 (29 November 2026): A11 has 6 exercises and 2 drills;
   `e05-predict-private-dns-resolution` satisfies the section 7.8 PREDICT minimum.
