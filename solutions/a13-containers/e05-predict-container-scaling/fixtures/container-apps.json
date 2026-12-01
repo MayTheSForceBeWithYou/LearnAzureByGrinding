@@ -1,0 +1,130 @@
+{
+  "ca-a13e05-web": {
+    "name": "ca-a13e05-web",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.App/containerApps/ca-a13e05-web",
+    "type": "Microsoft.App/containerApps",
+    "location": "eastus",
+    "identity": {
+      "type": "SystemAssigned"
+    },
+    "properties": {
+      "managedEnvironmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.App/managedEnvironments/cae-a13e05-lab",
+      "workloadProfileName": "Consumption",
+      "configuration": {
+        "ingress": {
+          "external": true,
+          "targetPort": 80,
+          "transport": "http"
+        }
+      },
+      "template": {
+        "containers": [
+          {
+            "name": "web",
+            "image": "mcr.microsoft.com/k8se/quickstart:latest",
+            "resources": {
+              "cpu": 0.25,
+              "memory": "0.5Gi"
+            }
+          }
+        ],
+        "scale": {
+          "minReplicas": 0,
+          "maxReplicas": 10,
+          "rules": [
+            {
+              "name": "http-20",
+              "http": {
+                "metadata": {
+                  "concurrentRequests": "20"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "ca-a13e05-api": {
+    "name": "ca-a13e05-api",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.App/containerApps/ca-a13e05-api",
+    "type": "Microsoft.App/containerApps",
+    "location": "eastus",
+    "identity": {
+      "type": "SystemAssigned"
+    },
+    "properties": {
+      "managedEnvironmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.App/managedEnvironments/cae-a13e05-lab",
+      "workloadProfileName": "Consumption",
+      "configuration": {
+        "ingress": {
+          "external": true,
+          "targetPort": 80,
+          "transport": "http"
+        }
+      },
+      "template": {
+        "containers": [
+          {
+            "name": "api",
+            "image": "mcr.microsoft.com/k8se/quickstart:latest",
+            "resources": {
+              "cpu": 0.25,
+              "memory": "0.5Gi"
+            }
+          }
+        ],
+        "scale": {
+          "minReplicas": 1,
+          "maxReplicas": 5,
+          "rules": [
+            {
+              "name": "http-50",
+              "http": {
+                "metadata": {
+                  "concurrentRequests": "50"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "ca-a13e05-worker": {
+    "name": "ca-a13e05-worker",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.App/containerApps/ca-a13e05-worker",
+    "type": "Microsoft.App/containerApps",
+    "location": "eastus",
+    "identity": {
+      "type": "SystemAssigned"
+    },
+    "properties": {
+      "managedEnvironmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-constructed/providers/Microsoft.App/managedEnvironments/cae-a13e05-lab",
+      "workloadProfileName": "Consumption",
+      "configuration": {
+        "ingress": {
+          "external": false,
+          "targetPort": 80,
+          "transport": "http"
+        }
+      },
+      "template": {
+        "containers": [
+          {
+            "name": "worker",
+            "image": "mcr.microsoft.com/k8se/quickstart:latest",
+            "resources": {
+              "cpu": 0.25,
+              "memory": "0.5Gi"
+            }
+          }
+        ],
+        "scale": {
+          "minReplicas": 2,
+          "maxReplicas": 2
+        }
+      }
+    }
+  }
+}
