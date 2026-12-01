@@ -3,7 +3,7 @@
 Portal evidence only. Do not treat this as live output from a billed subscription.
 
 ## Registry in the portal
-Create a resource → Infrastructure services → Container Registry → Create (or search Container registries). Basics: subscription, resource group, Registry name `lagbacra13e06` plus a unique suffix (5–50 alphanumeric, no hyphen), Pricing plan **Basic**, admin user left off (Access keys still shows Admin user unchecked). Source: <https://learn.microsoft.com/azure/container-registry/container-registry-get-started-portal>.
+Create a resource → Infrastructure services → Container Registry → Create (or search Container registries). Basics: subscription, resource group, Registry name `lagbacra13e06` plus a unique suffix (5–50 alphanumeric, no hyphen), Pricing plan **Basic**. Leave the admin user off; the admin account is disabled by default. Sources: <https://learn.microsoft.com/azure/container-registry/container-registry-get-started-portal> (Create a container registry) and <https://learn.microsoft.com/azure/container-registry/container-registry-authentication> (Admin account).
 
 ## Container instance in the portal
 Create a resource → Containers → Container Instances. Basics: resource group, Container name `aci-a13e06-*`, Image source (Quickstart images or Other), then Networking for the DNS label / public IP. Source: <https://learn.microsoft.com/azure/container-instances/container-instances-quickstart-portal>.
