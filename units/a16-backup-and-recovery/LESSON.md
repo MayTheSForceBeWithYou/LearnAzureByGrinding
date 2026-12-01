@@ -58,7 +58,7 @@ resource bv 'Microsoft.DataProtection/backupVaults@2024-04-01' = {
 }
 ```
 
-API versions verified with `bicep build` 0.49.2 (types present; zero warnings). RSV `RS0`/`Standard` is the vault resource shape Azure exposes; Backup vault redundancy is parameterized so the lesson does not freeze exercise values. Names are lesson-demo shapes only (not `a16` / `c3e01` suffixes).
+API versions verified with `bicep build` 0.49.2 (types present; zero warnings). RSV `RS0`/`Standard` is the vault resource shape Azure exposes; Backup vault redundancy is parameterized so the lesson does not freeze exercise values.
 
 ### Backup policy, backup, restore, reports
 

@@ -89,18 +89,19 @@ resource diag 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
 }
 ```
 
-Resource names here are lesson-demo shapes only (not exercise suffixes). Which log/metric categories a resource exposes is resource-specific—read the resource's diagnostic blade or Learn reference when you reach the exercises.
+Which log/metric categories a resource exposes is resource-specific—read the resource's diagnostic blade or Learn reference when you reach the exercises.
 
 ### Alerts, action groups, and processing rules
 
 "Alerts help you detect and address issues before users notice them by proactively notifying you when Azure Monitor data indicates there might be a problem with your infrastructure or application." An alert rule combines resources, a signal, and conditions; "The alert initiates the associated action group and updates the state of the alert." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-overview>. **Action groups** are the notification and automation fan-out: "Action groups define who gets notified and what actions are taken when an alert fires." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups>. "You can add up to five action groups to a single alert rule." "Multiple alert rules can use the same action group." Same page. **Alert processing rules** modify fired alerts (add or suppress action groups, filter, schedule) without rewriting every alert rule—see the alerts overview.
 
 ```bicep
-// Placeholder values; scopes, schedules, and thresholds come from the exercise.
+// Placeholder values; scopes, schedules, severity, and thresholds come from the exercise.
 param alertScopeResourceId string
 param evaluationFrequency string
 param windowSize string
 param cpuThreshold int
+param alertSeverity int
 
 resource ag 'Microsoft.Insights/actionGroups@2023-01-01' = {
   name: 'lagb-ag-monknotify'
@@ -122,7 +123,7 @@ resource alert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
   name: 'lagb-alert-cpu-monk'
   location: 'global'
   properties: {
-    severity: 3
+    severity: alertSeverity
     enabled: true
     scopes: [
       alertScopeResourceId
@@ -152,7 +153,7 @@ resource alert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 }
 ```
 
-A02 already used an action group on a budget; here the same resource type serves metric and log alerts. Pass frequency, window, and threshold as parameters—do not freeze exercise values in the lesson.
+A02 already used an action group on a budget; here the same resource type serves metric and log alerts. Pass frequency, window, severity, and threshold as parameters.
 
 ### Insights and Network Watcher
 
