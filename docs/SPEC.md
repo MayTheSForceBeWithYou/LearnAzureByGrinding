@@ -906,8 +906,9 @@ and is a prerequisite for every later `[LAB]`.
 - **AZ-104:** Create and configure Azure App Service (plan; plan scaling; create an App
   Service; certificates and TLS; map an existing custom DNS name; backup; networking
   settings; deployment slots).
-- **Goal:** Provision a plan and an app, configure TLS, slots, backup, and networking in
+- **Goal:** Provision a plan and an app, configure TLS, slots, and networking in
   Bicep, scale the plan, and map a custom DNS name when following the live path below.
+  Custom App Service backup is `[CLI]` (a storage SAS cannot live in a file).
 - **Custom DNS (Nathan's path):** use a **subdomain of `skopekreep.com`**, for example
   `az104-lab.skopekreep.com`, so records at the root of `skopekreep.com` are not
   disrupted. Map that name to the App Service and, when the plan allows it, bind an
@@ -919,19 +920,22 @@ and is a prerequisite for every later `[LAB]`.
   the zone until NS records are delegated); and, optionally, buy a cheap domain at a
   third-party registrar (Azure DNS does not sell domains) if they want a live mapping.
   Official DNS FAQ: <https://azure.microsoft.com/en-us/pricing/details/dns/>.
-- **SKU notes:** F1 Free is $0 but does not support custom-domain TLS or deployment
-  slots. **B1 Basic** supports a custom domain and a managed certificate (SNI).
-  **Deployment slots require S1 Standard** (or higher). Slots and custom-domain TLS
-  are **optional** costly labs with `up.bicep` and same-day teardown (section 10.7).
+- **SKU notes:** F1 Free is $0 but does not support custom-domain TLS, deployment
+  slots, or custom backups. **B1 Basic** supports a custom domain, a managed
+  certificate (SNI), and backup/restore of the **production** slot. **Deployment
+  slots require S1 Standard** (or higher). Slots and custom-domain TLS are
+  **optional** costly labs with `up.bicep` and same-day teardown (section 10.7).
 - **Portal / CLI-only:** the live DNS mapping and certificate bind (or the no-domain
-  walkthrough).
+  walkthrough), and custom backup (`az webapp config backup`; SAS at runtime).
 - **Targets:** 7 exercises, 2 drills. Do not raise this target. The author (Jack) may
   combine official bullets into fewer exercises, provided every official AZ-104 bullet
   remains in the section 5.3 coverage matrix and the unit still meets composition
   minimums (section 7.8).
 - **Notes:** Prefer a Free or Linux Basic plan allowed by the lab Policy unless the
   exercise needs slots. Tear down apps and plans in `lab-down`; an empty plan still
-  bills on paid SKUs.
+  bills on paid SKUs. Linux runtime default is `NODE|24-lts` (Learn Bicep F1 sample
+  still ships `node|24-lts`; same stack). Custom backup needs a storage container
+  URL with SAS; Managed Identity is not supported for App Service backup.
 
 ### A15: Azure Monitor, Insights, and Network Watcher
 
@@ -1106,7 +1110,7 @@ unit that teaches it; capstones reuse but do not replace that unit.
 | Create an App Service | A14 | Bicep `[WRITE]` |
 | Configure certificates and TLS for an App Service | A14 | Bicep and/or `[PORTAL]` |
 | Map an existing custom DNS name to an App Service | A14 | Live path: subdomain of `skopekreep.com` (e.g. `az104-lab.skopekreep.com`). Alternative: `*.azurewebsites.net` + optional undelegated Azure DNS zone |
-| Configure backup for an App Service | A14 | Bicep |
+| Configure backup for an App Service | A14 | `[CLI]` (custom backup SAS; not a template) |
 | Configure networking settings for an App Service | A14 | Bicep |
 | Configure deployment slots for an App Service | A14 | Bicep |
 
@@ -1958,7 +1962,7 @@ The short list is in the 0.3 changelog.
 
 ## 14. Changelog
 
-- 0.3.5 (30 November 2026): A13 solutions adopted (ACR Basic, ACI, Container Apps
+- 0.3.6 (30 November 2026): A13 solutions adopted (ACR Basic, ACI, Container Apps
   Consumption). Six exercises and two drills. Container Apps carry
   `identity.type: SystemAssigned` because `Azure.ContainerApp.ManagedIdentity` is
   Security L1 in the pinned module (`PSRule.Rules.Azure` 1.47.0). ACR Basic uses
@@ -1967,6 +1971,24 @@ The short list is in the 0.3 changelog.
   teardown (daily registry-unit meter), ACI billed per second, Container Apps
   Consumption inside the monthly free grant. East US Retail Prices (re-checked
   1 December 2026) match the section 10.7 table.
+
+- 0.3.5 (30 November 2026): A14 solutions adopted (7 exercises, 2 drills) so
+  verify-all is green. Linux runtime default stays `NODE|24-lts` (currently
+  supported: Learn Bicep quickstart still defaults `node|24-lts`, fetched
+  2026-12-01; confirm with `az webapp list-runtimes --os linux`). F1: no custom
+  domain, no custom-domain TLS, no slots, no custom backups. B1: custom domain +
+  App Service managed certificate (SNI) and backup/restore of the production
+  slot. Slots need S1+ (Standard 5). Custom-domain bind for
+  `az104-lab.skopekreep.com` is CNAME `az104-lab` → `*.azurewebsites.net` plus
+  TXT `asuid.az104-lab` (Learn custom-domain tutorial). Custom backup is `[CLI]`
+  in e07 because `--container-url` is a storage SAS; Managed Identity is not
+  supported for App Service backup (Learn manage-backup). Sites use
+  `identity.type: 'SystemAssigned'` (`Azure.AppService.ManagedIdentity`); no new
+  PSRule suppressions. APIs `Microsoft.Web/serverfarms@2023-12-01` and
+  `Microsoft.Web/sites@2024-04-01` compile under Bicep 0.49.2. `lab-up.ps1`
+  forwards e06 `-DeployCustomDomain` / `-CustomHostName` by the existing
+  pass-through. East US 1–2 hour labs (Retail 2026-12-01): Linux B1 ~$0.02–$0.03,
+  Linux S1 ~$0.10–$0.19; empty paid plans still bill; same-day teardown.
 
 - 0.3.4 (29 November 2026): A11 has 6 exercises and 2 drills;
   `e05-predict-private-dns-resolution` satisfies the section 7.8 PREDICT minimum.

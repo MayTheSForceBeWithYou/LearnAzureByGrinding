@@ -9,6 +9,8 @@ BeforeAll {
     $script:LabUp = Join-Path $labDir 'lab-up.ps1'
     $script:E06 = (Resolve-Path (Join-Path $labDir '../../units/a11-dns-and-load-balancing/e06-troubleshoot-public-load-balancer')).Path
     $script:A10E03 = (Resolve-Path (Join-Path $labDir '../../units/a10-network-security/e03-evaluate-effective-security-rules')).Path
+    $script:A14E06 = (Resolve-Path (Join-Path $labDir '../../units/a14-app-service/e06-custom-domain-and-managed-cert')).Path
+    $script:A14Host = 'az104-lab.skopekreep.com'
     $script:Personal = '11111111-1111-1111-1111-111111111111'
     $script:Sub = '22222222-2222-2222-2222-222222222222'
     $script:EntraTest = '33333333-3333-3333-3333-333333333333'
@@ -112,6 +114,40 @@ Describe 'lab-up.ps1 extra-argument pass-through' {
         $out | Should -Not -Match 'AAAAC3NzaC1lZDI1NTE5AAAAIFAKEKEYFORTESTSONLY'
         (Get-CallLines) | Where-Object { $_ -eq 'account show' } | Should -Not -BeNullOrEmpty
         (Get-CallLines) | Where-Object { $_ -eq 'consumption budget list' } | Should -Not -BeNullOrEmpty
+    }
+
+    It 'forwards -DeployCustomDomain and -CustomHostName through lab-up to A14 e06 up.ps1' {
+        $out = & $script:LabUp -Path $script:A14E06 -EnvFile (New-EnvFile) `
+            -DeployCustomDomain -CustomHostName $script:A14Host *>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0
+        $lines = Get-CallLines
+        $lines | Where-Object { $_ -eq 'account show' } | Should -Not -BeNullOrEmpty
+        $lines | Where-Object { $_ -eq 'consumption budget list' } | Should -Not -BeNullOrEmpty
+        $deploy = Get-DeployArgs
+        $deploy.Count | Should -BeGreaterThan 0
+        $joined = $deploy -join ' '
+        $paramFile = Join-Path $script:A14E06 'up.bicepparam'
+        $firstParams = [array]::IndexOf($deploy, '--parameters')
+        $firstParams | Should -BeGreaterThan -1
+        $deploy[$firstParams + 1] | Should -Be $paramFile
+        $joined | Should -Match 'deployCustomDomain=true'
+        $joined | Should -Match ([regex]::Escape("customHostName=$($script:A14Host)"))
+        $out | Should -Match ([regex]::Escape($script:A14Host))
+        $out | Should -Not -Match '(?i)password|secret|sas'
+        $idxAccount = [array]::IndexOf($lines, 'account show')
+        $idxBudget = [array]::IndexOf($lines, 'consumption budget list')
+        $idxAccount | Should -BeGreaterThan -1
+        $idxBudget | Should -BeGreaterThan -1
+        $idxBudget | Should -BeGreaterThan $idxAccount
+    }
+
+    It 'does not pass A14 e06 custom-domain overrides without the switch' {
+        & $script:LabUp -Path $script:A14E06 -EnvFile (New-EnvFile) *> $null
+        $LASTEXITCODE | Should -Be 0
+        $joined = (Get-DeployArgs) -join ' '
+        $joined | Should -Match 'deployment group create'
+        $joined | Should -Not -Match 'deployCustomDomain='
+        $joined | Should -Not -Match 'customHostName='
     }
 
     It 'does not forward VM switches when they are omitted' {
