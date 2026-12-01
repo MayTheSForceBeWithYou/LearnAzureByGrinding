@@ -29,12 +29,12 @@ resource acr 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
     name: 'Standard'
   }
   properties: {
-    adminUserEnabled: true
+    adminUserEnabled: false
   }
 }
 ```
 
-API version from the current [ACR registries Bicep reference](https://learn.microsoft.com/azure/templates/microsoft.containerregistry/registries) (an API version listed on the current Learn reference: `2025-11-01`). Labs still prefer ACR **Basic** for cost (SPEC 10.7); this snippet uses Standard so it is not a copy of the Basic lab shape.
+API version from the current [ACR registries Bicep reference](https://learn.microsoft.com/azure/templates/microsoft.containerregistry/registries) (an API version listed on the current Learn reference: `2025-11-01`). Labs still prefer ACR **Basic** for cost (SPEC 10.7); this snippet uses Standard so it is not a copy of the Basic lab shape. The admin user is a shared password—leave it off (`adminUserEnabled: false`).
 
 **Cost (SPEC 10.7):** ACR Basic is about **$0.1666/day** (~$5/month) plus extra storage beyond the included 10 GB. The meter is daily—create and delete on the same calendar day is still about one day (~**$0.17**). Tear the registry down the same day. Cite also [Container Registry pricing](https://azure.microsoft.com/pricing/details/container-registry/).
 

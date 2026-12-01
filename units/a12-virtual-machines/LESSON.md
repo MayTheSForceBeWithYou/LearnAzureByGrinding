@@ -2,7 +2,7 @@
 
 ## Advance organizer
 
-You have built VNets, NSGs, DNS, and load balancers. This unit teaches Azure virtual machines: create a B-series Linux VM in Bicep, manage sizes and managed disks, place VMs in availability zones or availability sets, declare a scale set, explain Azure Disk Encryption (ADE), and move a VM across resource group, subscription, or region with portal or CLI. After this unit you can deploy a small lab VM with mandatory auto-shutdown, reason about zone-pinned disks, and tear every lab down the same day.
+You have built VNets, NSGs, DNS, and load balancers. This unit teaches Azure virtual machines: create a B-series Linux VM in Bicep, manage sizes and managed disks, place VMs in availability zones or availability sets, declare a scale set, configure encryption at host (the AZ-104 VM bullet as of 17 April 2026), and move a VM across resource group, subscription, or region with portal or CLI. Azure Disk Encryption (ADE) stays as an optional lab only. After this unit you can deploy a small lab VM with mandatory auto-shutdown, reason about zone-pinned disks, and tear every lab down the same day.
 
 You must already know: **A00**, **A01**, **A02**, **A09** (VNets and public IPs), **A10** (NSGs, Bastion), and **A11** (DNS and load balancing).
 
@@ -11,8 +11,9 @@ After this unit you can:
 - Resize a VM and grow managed disks without inventing portal output
 - Contrast availability zones with availability sets, and pin a VM or disk to a zone
 - Declare a Virtual Machine Scale Set and name what you pay for
-- Explain ADE (BitLocker/DM-Crypt + Key Vault) versus server-side disk encryption
+- Configure encryption at host for Azure virtual machines (AZ-104 study guide)
 - Move a VM to another RG, subscription, or region with portal or CLI only
+- Optionally run the ADE lab and contrast ADE with encryption at host
 
 ## Foundations
 
@@ -125,9 +126,17 @@ resource shutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
 
 Zone transfer quote: <https://learn.microsoft.com/azure/reliability/availability-zones-overview>. Set/scale-set quotes: <https://learn.microsoft.com/azure/virtual-machines/availability>. Zones: "Many Azure regions provide availability zones, which are separated groups of datacenters within a region." Source: <https://learn.microsoft.com/azure/reliability/availability-zones-overview>. Most supported regions list three zones on that page's table; some list more (East US 2 lists four). Orchestration mode is fixed at create: "The orchestration mode is defined when you create the scale set and cannot be changed or updated later." Source: <https://learn.microsoft.com/azure/virtual-machine-scale-sets/overview>.
 
-### Azure Disk Encryption
+### Encryption at host
 
-**ADE** encrypts OS/data volumes inside the guest (BitLocker on Windows, DM-Crypt on Linux) with keys in **Key Vault**. Windows FAQ: "There's no charge for encrypting VM disks with Azure Disk Encryption, but there are charges associated with the use of Azure Key Vault." Source: <https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq>. You still pay for the VM, managed disks, Key Vault Standard operations, and any public IP (SPEC 10.7). ADE is distinct from **server-side encryption** of managed disks at rest. Linux ADE also has a memory floor. Learn: "Azure Disk Encryption isn't available on Basic, A-series VMs,v6 series VMs, v7 series VMs, or newer, or on virtual machines that don't meet these minimum memory requirements:" and the Memory requirements table lists **2 GB** for "Linux VMs when only encrypting data volumes" and **8 GB** for "Linux VMs when encrypting both data and OS volumes, and where the root (/) file system usage is 4 GB or less." Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview>. Size ADE labs from that table—not from the smallest B-series compute rate. Optional costly `[LAB]` ships `up.bicep` / `lab-up` / `lab-down`.
+AZ-104 (skills measured as of 17 April 2026) lists **Configure encryption at host for Azure virtual machines** under Create and configure virtual machines. Source: <https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104>.
+
+Learn: "When you enable encryption at host, that encryption starts on the VM host itself, the Azure server that your VM is allocated to." "The data for your temporary disk and OS/data disk caches are stored on that VM host." "After enabling encryption at host, all this data is encrypted at rest and flows encrypted to the Storage service, where it's persisted." "Essentially, encryption at host encrypts your data from end-to-end." "Encryption at host doesn't use your VM's CPU and doesn't impact your VM's performance." Source: <https://learn.microsoft.com/azure/virtual-machines/disk-encryption>. Temporary disks and ephemeral OS disks use platform-managed keys when you enable it; OS and data disk caches follow the disk's platform- or customer-managed key choice on that same page. Register the subscription feature before you enable it on a VM or scale set; existing VMs must be deallocated and reallocated to pick it up. How-to: <https://learn.microsoft.com/azure/virtual-machines/disks-enable-host-based-encryption-portal>.
+
+Encryption at host and ADE are mutually exclusive on the same VM. Learn restrictions: "Can't be enabled on virtual machines (VMs) or virtual machine scale sets that currently or ever had Azure Disk Encryption enabled." And: "Azure Disk Encryption can't be enabled on disks that have encryption at host enabled." Same disk-encryption page (and the portal how-to).
+
+### Azure Disk Encryption (optional lab)
+
+**ADE** encrypts OS/data volumes inside the guest (BitLocker on Windows, DM-Crypt on Linux) with keys in **Key Vault**. Windows FAQ: "There's no charge for encrypting VM disks with Azure Disk Encryption, but there are charges associated with the use of Azure Key Vault." Source: <https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq>. You still pay for the VM, managed disks, Key Vault Standard operations, and any public IP (SPEC 10.7). Learn: "Azure Disk Encryption is scheduled for retirement on September 15, 2028." "Until that date, you can continue to use Azure Disk Encryption without disruption." Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview>. Linux ADE has a memory floor on that page: **2 GB** for "Linux VMs when only encrypting data volumes" and **8 GB** for "Linux VMs when encrypting both data and OS volumes, and where the root (/) file system usage is 4 GB or less." Size ADE labs from that table—not from the smallest B-series compute rate. Optional costly `[LAB]` e07 ships `up.bicep` / `lab-up` / `lab-down` (`-DeployEncryptedVm`, `-SshPublicKeyPath`).
 
 ### Move a VM (portal / CLI only)
 
@@ -146,6 +155,7 @@ You then **deallocate** from the portal or `az vm deallocate`. Power state **Dea
 | Confusion | What separates them |
 |-----------|---------------------|
 | Stopped vs deallocated | Guest shutdown / PowerOff keeps the host lease and bills compute. Deallocate releases the lease; disks and networking can still bill. |
+| Encryption at host vs ADE | Host encrypts temp disk and OS/data caches on the VM host end-to-end. ADE encrypts inside the guest with Key Vault. They cannot share a VM (Learn restrictions). |
 | ADE vs SSE | ADE encrypts inside the guest with Key Vault secrets; SSE encrypts at the storage layer (platform- or customer-managed key). |
 | Zone vs set | Zone is a separate datacenter. Set is fault/update domains in one datacenter. |
 | RG move vs region move | RG/subscription move changes the resource ID path only. Region change needs Resource Mover or rebuild. |
@@ -161,6 +171,9 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - [Availability zones overview](https://learn.microsoft.com/azure/reliability/availability-zones-overview)
 - [Availability options](https://learn.microsoft.com/azure/virtual-machines/availability)
 - [Virtual Machine Scale Sets overview](https://learn.microsoft.com/azure/virtual-machine-scale-sets/overview)
+- [AZ-104 study guide](https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104)
+- [Managed disk encryption (encryption at host)](https://learn.microsoft.com/azure/virtual-machines/disk-encryption)
+- [Enable encryption at host (portal)](https://learn.microsoft.com/azure/virtual-machines/disks-enable-host-based-encryption-portal)
 - [ADE for Windows FAQ](https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq)
 - [ADE for Linux overview](https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview)
 - [Move resources](https://learn.microsoft.com/azure/azure-resource-manager/management/move-resource-group-and-subscription)
@@ -170,19 +183,19 @@ These are reference, not the reading. The lesson is the reading; the links are w
 ## Check yourself
 
 1. **You shut down a Linux VM from inside the guest OS only. Does Azure stop charging for compute?**
-2. **Is ADE itself billed as a compute add-on, or do you pay only for related resources?**
+2. **Can you enable encryption at host on a VM that already has (or once had) Azure Disk Encryption?**
 3. **Does an availability set resource incur an hourly platform fee with zero VMs in it?**
 4. **Can you change Uniform orchestration to Flexible after the scale set exists?**
-5. **A VM is deallocated but its Standard public IP resource remains. Does the PIP meter stop?**
+5. **Is ADE still usable before September 15, 2028?**
 
 <details>
 <summary>Answers</summary>
 
 1. No. Guest shutdown yields Stopped (Allocated), which Learn bills for instance usage until you deallocate.
-2. ADE feature is free per Learn FAQ; you pay Key Vault, VM, disks, and any PIP.
+2. No. Learn: encryption at host can't be enabled on VMs or scale sets that currently or ever had ADE enabled.
 3. No. Learn: no cost for the availability set itself—only for VM instances.
 4. No. Orchestration mode is set at create and cannot be changed later.
-5. No. SPEC 10.7: Standard PIP bills until the IP resource is deleted; Learn's deallocate footnote also keeps networking charges in play.
+5. Yes. Learn: ADE is scheduled for retirement on September 15, 2028; until that date you can continue to use it without disruption. Optional e07 lab only.
 
 </details>
 
@@ -191,7 +204,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - Every lab VM uses B-series, auto-shutdown, and same-day `lab-down`; no VPN, Firewall, or D-series padding.
 - Guest shutdown still bills compute; deallocate releases the host lease, while disks and PIPs can keep billing until deleted.
 - Zones pin hardware to a datacenter; sets spread fault domains; scale sets manage many identical VMs.
-- ADE is free as a feature (Key Vault and compute still bill); meet Learn's Linux ADE memory table before encrypting.
+- Encryption at host is the AZ-104 VM encryption objective; ADE remains optional until 15 September 2028 and cannot share a VM with encryption at host.
 - RG/subscription moves are portal/CLI Resource Manager operations; region moves are a different toolpath.
 
 ## Exercises
