@@ -810,6 +810,10 @@ and is a prerequisite for every later `[LAB]`.
   rule in Bicep; configure identity-based access for Azure Files **after** the file share
   is created; move a sample object with AzCopy; look at the same account in Storage
   Explorer.
+- **Follow-up (0.3.8):** the live study guide also lists **Configure soft delete for
+  blobs and containers** (section 5.3). A08 currently covers file-share soft delete
+  only. Adding blob and container soft delete to the A08 lesson and exercises is a
+  follow-up for Jack and Monk; it is not written yet.
 - **Portal / CLI-only:** Storage Explorer and AzCopy (`[PORTAL]` / `[CLI]`); confirm
   identity-based Files access with `[CLI]` as needed.
 - **Targets:** 6 exercises, 2 drills.
@@ -986,6 +990,14 @@ and is a prerequisite for every later `[LAB]`.
   plus a Microsoft Learn sandbox; the live labs are opt-in and same-day.
 - **Targets:** 6 exercises, 2 drills.
 - **Notes:** Do not leave a vault, a protected instance, or replication behind.
+  Soft delete is on by default in public regions for Recovery Services vaults and Backup
+  vaults and cannot be turned off in the portal. Retention is 14–180 days (default 14);
+  the first 14 days are free and extra days are billed. Source:
+  <https://learn.microsoft.com/en-us/azure/backup/backup-azure-enhanced-soft-delete-about>.
+  Do not teach "fixed to 14 days" or a "disable soft delete" step; both come from
+  older Learn pages (the soft-delete FAQ and the delete-vault steps) that predate
+  enhanced soft delete. Recovery Services vault settings live on the `backupconfig`
+  child resource; Backup vaults use `properties.securitySettings.softDeleteSettings`.
 
 ### A17: Exam readiness
 
@@ -1095,6 +1107,7 @@ unit that teaches it; capstones reuse but do not replace that unit.
 | Create and configure a container in Blob Storage | A08 | Bicep |
 | Configure storage tiers | A08 | Bicep `[MODIFY]` |
 | Configure snapshots and soft delete for Azure Files | A08 | Bicep |
+| Configure soft delete for blobs and containers | A08 | Bicep (follow-up: A08 lesson and exercises cover file-share soft delete only; blob and container soft delete is to be added) |
 | Configure blob lifecycle management | A08 | Bicep |
 | Configure blob versioning | A08 | Bicep |
 
@@ -1762,7 +1775,7 @@ except where a fee is monthly (Backup, Site Recovery instance fees).
 | Azure Container Apps, Consumption | Standard (Consumption) vCPU, memory, requests | Active vCPU $0.000024/second (~$0.0864/hour); memory $0.000003/GiB-second (~$0.0108/GiB-hour); requests $0.40/million | Monthly free grant: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests. Scale-to-zero is $0 | **Typically $0** for a short lab inside the monthly grant. Beyond the grant, ~$0.18 for 2 hours at 1 vCPU + 0.5 GiB active | [Container Apps](https://azure.microsoft.com/en-us/pricing/details/container-apps/) |
 | Azure Load Balancer, Standard | First 5 rules + data processed + Standard PIP | Rules $0.025/hour (Global meter); additional rules $0.01/rule/hour; data $0.005/GB; inbound NAT rules free | **Partial hour bills as a full hour.** No hourly rule charge if no rules are configured | **~$0.06** for 2 hours with one rule set + a PIP; data usually pennies in a lab | [Load Balancer](https://azure.microsoft.com/en-us/pricing/details/load-balancer/), [IP addresses](https://azure.microsoft.com/en-us/pricing/details/ip-addresses/) |
 | Azure DNS, public zone | First 25 public zones + queries | $0.50/zone/month (pro-rated daily); additional zones $0.10/zone/month; first 1 billion queries $0.40/million, then $0.20/million | Zone charge is daily-prorated. You do not need to delegate a registrar to create a zone | **~$0.02** (about one day of the $0.50 monthly zone fee) + ~$0 queries in a lab | [Azure DNS](https://azure.microsoft.com/en-us/pricing/details/dns/) |
-| Recovery Services vault + Azure Backup (VM) | Azure VM protected instance + Standard LRS backup storage | Official page still has size tiers (≤50 GB, 50–500 GB, each additional 500 GB). Retail API East US on 2026-11-20 lists a single **Azure VM Protected Instance** meter at **$10.00/month**. LRS storage $0.0224/GB-month | **Instance fee is a monthly meter**, not hourly. A short lab that enables backup can still incur the month's instance charge. Soft-delete (default 14 days) blocks vault deletion until you undelete and purge; default 14-day soft-delete storage is not billed, but longer retention is | **Up to ~$10 in the month you protect a VM**, plus cents of LRS storage for a small disk — not "a few cents for two hours." Always run `lab-down` and follow the purge warning | [Backup pricing](https://azure.microsoft.com/en-us/pricing/details/backup/), [Soft delete](https://learn.microsoft.com/en-us/azure/backup/soft-delete-azure-backup-faq), [Delete a vault](https://learn.microsoft.com/en-us/azure/backup/backup-azure-delete-vault) |
+| Recovery Services vault + Azure Backup (VM) | Azure VM protected instance + Standard LRS backup storage | Official page still has size tiers (≤50 GB, 50–500 GB, each additional 500 GB). Retail API East US on 2026-11-20 lists a single **Azure VM Protected Instance** meter at **$10.00/month**. LRS storage $0.0224/GB-month | Billed at a monthly rate, prorated by day, never hourly. A short lab is billed at least a day's proration, and up to ~$10 if left on for the month. Soft delete is on by default in public regions for Recovery Services and Backup vaults and can't be turned off in the portal; retention is 14–180 days (default 14); the first 14 days are free and any extra days are billed. Deleted items and deleted vaults stay recoverable until retention expires, so expect a delayed clean teardown | **Up to ~$10 in the month you protect a VM** (prorated by day), plus cents of LRS storage for a small disk — not "a few cents for two hours." Always run `lab-down` and follow the soft-delete warning | [Backup pricing](https://azure.microsoft.com/en-us/pricing/details/backup/), [Enhanced soft delete (secure by default)](https://learn.microsoft.com/en-us/azure/backup/backup-azure-enhanced-soft-delete-about), [Delete a vault](https://learn.microsoft.com/en-us/azure/backup/backup-azure-delete-vault) |
 | Azure Site Recovery (Azure-to-Azure) | Protected instance + replication storage + egress + failover VM | Instance **$25.00/month** after the **first 31 days free** per protected instance. Storage, transactions, data transfer, and failover/test-failover **compute still bill during those 31 days** | Leaving replication on past day 31 adds $25/month per VM. Failover creates a target VM you must delete | **First 31 days, short lab:** often **under ~$1–$2** if you replicate a small disk, do a brief B1s test failover, and tear down (storage/egress vary). **After day 31:** add **$25/month** if still protected | [Site Recovery](https://azure.microsoft.com/en-us/pricing/details/site-recovery/) |
 | Azure Monitor / Log Analytics | Analytics Logs ingestion, East US | $2.30/GB ingestion; retention $0.10/GB-month after the included period (typically 31 days) | **First 5 GB/month Analytics Logs ingestion is free per billing account** | **$0** for a typical lab under the 5 GB grant | [Azure Monitor](https://azure.microsoft.com/en-us/pricing/details/monitor/) |
 
@@ -1976,6 +1989,25 @@ Resolutions of the exercise/drill review (Jack Gable) and the pedagogy review
 The short list is in the 0.3 changelog.
 
 ## 14. Changelog
+
+- 0.3.8 (1 December 2026): Docs-only corrections from the batch 6 technical review of
+  PR #23. (a) SPEC 10.7 backup row: the protected-instance fee is "billed at a monthly
+  rate, prorated by day, never hourly"; a short lab is billed at least a day's
+  proration, and up to ~$10 if left on for the month. This replaces "a short lab can
+  still incur the month's instance charge", which contradicted the Backup pricing FAQ
+  ("usage is prorated based on the number of days in a month"). (b) Soft delete: Learn's
+  enhanced soft delete page says soft delete is on by default in public regions for
+  Recovery Services and Backup vaults, cannot be turned off in the portal, has
+  retention of 14–180 days (default 14), and bills only days beyond the first 14. The
+  stale "fixed to 14 days" (soft-delete FAQ) and "disable soft delete" (delete-vault
+  steps) wording is dropped from the 10.7 row and the A16 notes. Learn is internally
+  inconsistent on vault deletion: the delete-vault page says a vault with soft-deleted
+  items cannot be deleted, while the enhanced page says such a vault moves to a
+  soft-deleted state and its name can be reused. Authors should say only that teardown
+  is delayed and must not claim the name stays reserved. (c) Section 5.3 gains the
+  official bullet **Configure soft delete for blobs and containers**, mapped to A08.
+  A08 does not cover it yet (file-share soft delete only); the A08 lesson and exercise
+  addition is a follow-up and is not part of this change.
 
 - 0.3.7 (30 November 2026): A12 keeps the official AZ-104 bullet **Configure
   encryption at host for Azure virtual machines** (study guide as of 17 April 2026,

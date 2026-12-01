@@ -1,0 +1,16 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a16e04-target/providers/Microsoft.RecoveryServices/vaults/rsv-a16e04-vault/replicationFabrics/eastus/replicationProtectionContainers/asr-a16e04-container/replicationProtectedItems/vm-a16e04",
+  "name": "vm-a16e04",
+  "properties": {
+    "friendlyName": "vm-a16e04",
+    "protectionState": "Protected",
+    "replicationHealth": "Normal",
+    "activeLocation": "Primary",
+    "failoverRecoveryPointId": null,
+    "primaryFabricFriendlyName": "eastus",
+    "recoveryFabricFriendlyName": "westus2",
+    "recoveryAzureResourceGroupId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a16e04-target",
+    "testFailoverState": "None",
+    "automaticFailover": false
+  }
+}

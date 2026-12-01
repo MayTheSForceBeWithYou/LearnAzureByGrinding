@@ -1,0 +1,12 @@
+{
+  "environmentName": "AzureCloud",
+  "id": "00000000-0000-0000-0000-0000000000dd",
+  "isDefault": false,
+  "name": "lagb-constructed-entra",
+  "state": "Enabled",
+  "tenantId": "00000000-0000-0000-0000-0000000000aa",
+  "user": {
+    "name": "student@example.com",
+    "type": "user"
+  }
+}

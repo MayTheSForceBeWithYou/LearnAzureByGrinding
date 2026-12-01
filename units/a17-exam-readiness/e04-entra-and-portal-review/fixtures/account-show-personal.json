@@ -1,0 +1,12 @@
+{
+  "environmentName": "AzureCloud",
+  "id": "00000000-0000-0000-0000-0000000000cc",
+  "isDefault": true,
+  "name": "Pay-As-You-Go",
+  "state": "Enabled",
+  "tenantId": "00000000-0000-0000-0000-0000000000bb",
+  "user": {
+    "name": "student@example.com",
+    "type": "user"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "note": "constructed from documented az / ARM schemas, not a live capture. All-zero GUIDs and lagb- names are obviously fake.",
+  "subscriptionId": "00000000-0000-0000-0000-000000000000",
+  "resourceGroup": "lagb-a17-lab",
+  "roleAssignments": [
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-a17-lab/providers/Microsoft.Authorization/roleAssignments/00000000-0000-0000-0000-000000000001",
+      "name": "00000000-0000-0000-0000-000000000001",
+      "principalId": "00000000-0000-0000-0000-000000000010",
+      "principalName": "lagb-pat@lab.example",
+      "principalType": "User",
+      "roleDefinitionId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7",
+      "roleDefinitionName": "Reader",
+      "scope": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-a17-lab",
+      "type": "Microsoft.Authorization/roleAssignments"
+    },
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/00000000-0000-0000-0000-000000000002",
+      "name": "00000000-0000-0000-0000-000000000002",
+      "principalId": "00000000-0000-0000-0000-000000000011",
+      "principalName": "lagb-sam@lab.example",
+      "principalType": "User",
+      "roleDefinitionId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c",
+      "roleDefinitionName": "Contributor",
+      "scope": "/subscriptions/00000000-0000-0000-0000-000000000000",
+      "type": "Microsoft.Authorization/roleAssignments"
+    }
+  ],
+  "storageAccount": {
+    "name": "lagbstora17e03",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-a17-lab/providers/Microsoft.Storage/storageAccounts/lagbstora17e03",
+    "networkRuleSet": {
+      "bypass": "AzureServices",
+      "virtualNetworkRules": [],
+      "ipRules": [
+        {
+          "value": "203.0.113.10",
+          "action": "Allow"
+        }
+      ],
+      "defaultAction": "Deny"
+    }
+  },
+  "nsg": {
+    "name": "nsg-a17e03-app",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-a17-lab/providers/Microsoft.Network/networkSecurityGroups/nsg-a17e03-app",
+    "associatedWith": "subnet app on vnet-a17e03 (no NIC NSG)",
+    "securityRules": [
+      {
+        "name": "Allow-443-VNet",
+        "properties": {
+          "priority": 200,
+          "direction": "Inbound",
+          "access": "Allow",
+          "protocol": "Tcp",
+          "sourceAddressPrefix": "VirtualNetwork",
+          "destinationAddressPrefix": "*",
+          "sourcePortRange": "*",
+          "destinationPortRange": "443"
+        }
+      }
+    ],
+    "defaultSecurityRules": [
+      {
+        "name": "AllowVnetInBound",
+        "properties": {
+          "priority": 65000,
+          "direction": "Inbound",
+          "access": "Allow",
+          "sourceAddressPrefix": "VirtualNetwork",
+          "destinationAddressPrefix": "VirtualNetwork"
+        }
+      },
+      {
+        "name": "AllowAzureLoadBalancerInBound",
+        "properties": {
+          "priority": 65001,
+          "direction": "Inbound",
+          "access": "Allow",
+          "sourceAddressPrefix": "AzureLoadBalancer",
+          "destinationAddressPrefix": "*"
+        }
+      },
+      {
+        "name": "DenyAllInBound",
+        "properties": {
+          "priority": 65500,
+          "direction": "Inbound",
+          "access": "Deny",
+          "sourceAddressPrefix": "*",
+          "destinationAddressPrefix": "*"
+        }
+      }
+    ]
+  },
+  "vmInstanceView": [
+    {
+      "name": "vm-a17e03-web",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-a17-lab/providers/Microsoft.Compute/virtualMachines/vm-a17e03-web",
+      "statuses": [
+        {
+          "code": "PowerState/deallocated",
+          "level": "Info",
+          "displayStatus": "VM deallocated"
+        }
+      ]
+    },
+    {
+      "name": "vm-a17e03-app",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-a17-lab/providers/Microsoft.Compute/virtualMachines/vm-a17e03-app",
+      "statuses": [
+        {
+          "code": "PowerState/stopped",
+          "level": "Info",
+          "displayStatus": "VM stopped"
+        }
+      ]
+    }
+  ],
+  "vaults": [
+    {
+      "name": "rsv-a17e03",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-a17-lab/providers/Microsoft.RecoveryServices/vaults/rsv-a17e03",
+      "type": "Microsoft.RecoveryServices/vaults"
+    },
+    {
+      "name": "abv-a17e03",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lagb-a17-lab/providers/Microsoft.DataProtection/backupVaults/abv-a17e03",
+      "type": "Microsoft.DataProtection/backupVaults"
+    }
+  ]
+}
