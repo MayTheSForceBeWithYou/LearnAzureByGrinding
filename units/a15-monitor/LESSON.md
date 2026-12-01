@@ -22,7 +22,7 @@ After this unit you can:
 
 ```bicep
 param location string = resourceGroup().location
-// Placeholders only — Jack's exercise retention/SKU literals will differ.
+// Placeholder values; the exercise uses its own.
 param workspaceSkuName string
 param workspaceRetentionDays int
 
@@ -48,7 +48,7 @@ API version from the current Operational Insights workspaces Bicep types (verifi
 
 ```bicep
 param location string = resourceGroup().location
-// Placeholders only — exercise SKUs, names, and categories will differ.
+// Placeholder values; the exercise uses its own SKUs, names, and categories.
 param storageSkuName string
 param workspaceSkuName string
 param workspaceRetentionDays int
@@ -96,7 +96,7 @@ Resource names here are lesson-demo shapes only (not exercise suffixes). Which l
 "Alerts help you detect and address issues before users notice them by proactively notifying you when Azure Monitor data indicates there might be a problem with your infrastructure or application." An alert rule combines resources, a signal, and conditions; "The alert initiates the associated action group and updates the state of the alert." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-overview>. **Action groups** are the notification and automation fan-out: "Action groups define who gets notified and what actions are taken when an alert fires." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups>. "You can add up to five action groups to a single alert rule." "Multiple alert rules can use the same action group." Same page. **Alert processing rules** modify fired alerts (add or suppress action groups, filter, schedule) without rewriting every alert rule—see the alerts overview.
 
 ```bicep
-// Placeholders only — scopes, schedules, and thresholds come from the exercise.
+// Placeholder values; scopes, schedules, and thresholds come from the exercise.
 param alertScopeResourceId string
 param evaluationFrequency string
 param windowSize string
@@ -222,7 +222,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 ## Exercises
 
-Fixed exercise slugs from Jack (will not change). Starters are not on `main` yet.
+Exercises in this unit:
 
 | # | Folder | Tag | Size | What |
 |---|--------|-----|------|------|

@@ -26,7 +26,7 @@ A **Backup vault** "is a storage entity in Azure that houses backup data for cer
 
 ```bicep
 param location string = resourceGroup().location
-// Placeholders only — vault names and Backup vault redundancy come from the exercise.
+// Placeholder values; vault names and Backup vault redundancy come from the exercise.
 param backupVaultRedundancy string
 
 resource rsv 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
@@ -58,7 +58,7 @@ resource bv 'Microsoft.DataProtection/backupVaults@2024-04-01' = {
 }
 ```
 
-API versions verified with `bicep build` 0.49.2 (types present; zero warnings). RSV `RS0`/`Standard` is the vault resource shape Azure exposes; Backup vault redundancy is parameterized so the lesson does not freeze Jack's exercise value. Names are lesson-demo shapes only (not `a16` / `c3e01` suffixes).
+API versions verified with `bicep build` 0.49.2 (types present; zero warnings). RSV `RS0`/`Standard` is the vault resource shape Azure exposes; Backup vault redundancy is parameterized so the lesson does not freeze exercise values. Names are lesson-demo shapes only (not `a16` / `c3e01` suffixes).
 
 ### Backup policy, backup, restore, reports
 
@@ -144,7 +144,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 ## Exercises
 
-Fixed exercise slugs from Jack (will not change). Starters are not on `main` yet.
+Exercises in this unit:
 
 | # | Folder | Tag | Size | What |
 |---|--------|-----|------|------|

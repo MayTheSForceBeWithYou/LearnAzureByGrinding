@@ -112,7 +112,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 ## Exercises
 
-Fixed exercise slugs from Jack (will not change). Starters are not on `main` yet.
+Exercises in this unit:
 
 | # | Folder | Tag | Size | What |
 |---|--------|-----|------|------|
@@ -123,4 +123,4 @@ Fixed exercise slugs from Jack (will not change). Starters are not on `main` yet
 
 ## Drills
 
-None for A17 (SPEC allows 0–1; Jack's fixed list is zero drills).
+A17 has no drills.
