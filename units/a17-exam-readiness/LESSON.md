@@ -17,7 +17,7 @@ After this unit you can:
 
 ### Official study guide (skills as of April 17, 2026)
 
-Primary source: <https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104> (fetched at authoring; `en-us` form also resolves). The guide's section **"Skills measured as of April 17, 2026"** is the outline you walk. Domain weights quoted from that page:
+Primary source: <https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104> (`en-us` form also resolves). The guide's section **"Skills measured as of April 17, 2026"** is the outline you walk. Domain weights quoted from that page:
 
 - "Manage Azure identities and governance (20–25%)"
 - "Implement and manage storage (15–20%)"
@@ -25,15 +25,17 @@ Primary source: <https://learn.microsoft.com/credentials/certifications/resource
 - "Implement and manage virtual networking (15–20%)"
 - "Monitor and maintain Azure resources (10–15%)"
 
+Under **Implement and manage storage**, the live guide includes **"Configure soft delete for blobs and containers"**. SPEC 5.3 / A08 currently cover that topic only in concept—A08 teaches file-share soft delete—so treat blob and container soft delete as a known gap: read the Learn pages for soft delete for blobs and soft delete for containers, then record the bullet in your personal gap list. Sources: <https://learn.microsoft.com/azure/storage/blobs/soft-delete-blob-overview>, <https://learn.microsoft.com/azure/storage/blobs/soft-delete-container-overview>.
+
 Under **Create and configure virtual machines**, the live guide lists: **"Configure encryption at host for Azure virtual machines"**. Keep that wording as quoted from the study guide—do not substitute ADE for the official bullet (ADE remains optional lab context from A12 until its Learn retirement date).
 
 Audience tools the guide names for experience: PowerShell, Azure CLI, the Azure portal, Azure Resource Manager templates or Bicep files, and Microsoft Entra ID. Those are used across the course, not in one exercise.
 
 Walk each official bullet against SPEC section 5.3. Capstones reuse skills; they do not replace the primary unit. If a bullet feels weak, return to that unit's lesson and exercises—do not invent new labs here.
 
-### Practice assessment paths (re-checked at authoring)
+### Practice assessment paths
 
-Certification page: <https://learn.microsoft.com/credentials/certifications/azure-administrator/>. Study guide tip (verbatim structure): a new Practice Assessment experience is available on AI Skills Navigator; sign in from the Azure Administrator Associate certification page and launch the Practice Assessment. The guide also still hosts the legacy link: `https://aka.ms/AZ104-LearnPA`. At authoring that short link returned HTTP 200 and redirected to the Learn practice assessment URL. The study guide states legacy Practice Assessments on Learn **"are no longer being updated"** and **"We strongly recommend using the new experience."** Prefer AI Skills Navigator; use the legacy link only as the secondary path Microsoft still publishes.
+Certification page: <https://learn.microsoft.com/credentials/certifications/azure-administrator/>. Study guide tip (verbatim structure): a new Practice Assessment experience is available on AI Skills Navigator; sign in from the Azure Administrator Associate certification page and launch the Practice Assessment. The guide also still hosts the legacy link: `https://aka.ms/AZ104-LearnPA`. That short link redirects to the Learn practice assessment URL. The study guide states legacy Practice Assessments on Learn **"are no longer being updated"** and **"We strongly recommend using the new experience."** Prefer AI Skills Navigator; use the legacy link only as the secondary path Microsoft still publishes.
 
 Practice Assessments are preparation, not the exam: they are free and repeatable; they are not the same questions as the live exam and do not match full exam length or complexity (see Microsoft's Practice Assessments overview linked from the certification pages).
 
@@ -47,7 +49,7 @@ No new billable Azure resources in A17. Optional Entra walkthroughs that create 
 
 1. Take the current practice assessment once cold; record domain-level misses.
 2. Walk the April 17, 2026 outline against SPEC 5.3; mark bullets you cannot teach back in one sentence.
-3. Re-open the matching unit lesson (and drills) for each miss—A12 for encryption at host, A15 for Monitor, A16 for Backup/ASR, A05 for Entra, and so on.
+3. Re-open the matching unit lesson (and drills) for each miss—A12 for encryption at host, A08 for blob and container soft delete, A15 for Monitor, A16 for Backup/ASR, A05 for Entra, and so on.
 4. Retake the practice assessment; stop when misses are narrow enough to schedule.
 5. On exam day, use the official sandbox once so the UI is not a surprise.
 
@@ -69,18 +71,21 @@ The live study guide is authoritative for what the exam measures on a given date
 | AI Skills Navigator vs legacy Learn PA | Navigator is the recommended, updated experience. Legacy `aka.ms/AZ104-LearnPA` still resolves but is no longer updated. |
 | Study guide vs SPEC 5.3 | Guide is the official skill list. SPEC 5.3 maps each bullet to a primary unit and exercise style. |
 | Encryption at host vs ADE | Host encryption is the April 2026 VM bullet. ADE is optional/legacy lab context until 15 Sep 2028. |
+| Blob/container soft delete vs file-share soft delete | Study guide names blobs and containers under storage. A08 covers file-share soft delete in depth; treat blob/container soft delete as a known gap until you read those Learn pages. |
 | A05 test tenant vs personal directory | A17 Entra create/modify work stays in the disposable test tenant; personal Default Directory is for non-Entra review. |
 | Capstone vs primary unit | C1–C3 reuse skills; they do not replace A04/A11/A16 (and peers) as primary coverage. |
 
 ## Official docs
 
-These are reference, not the reading. The lesson is the reading; the links are where you go to confirm or go deeper. Re-checked HTTP 200 at authoring.
+These are reference, not the reading. The lesson is the reading; the links are where you go to confirm or go deeper.
 
 - [AZ-104 study guide](https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104)
 - [Azure Administrator Associate certification](https://learn.microsoft.com/credentials/certifications/azure-administrator/)
 - [Legacy practice assessment short link](https://aka.ms/AZ104-LearnPA) (still hosts; Learn says no longer updated)
 - [Practice Assessments overview](https://learn.microsoft.com/credentials/certifications/practice-assessments-for-microsoft-certifications)
 - [Exam scoring and score reports](https://learn.microsoft.com/credentials/certifications/exam-scoring-reports) (linked from the study guide)
+- [Soft delete for blobs](https://learn.microsoft.com/azure/storage/blobs/soft-delete-blob-overview)
+- [Soft delete for containers](https://learn.microsoft.com/azure/storage/blobs/soft-delete-container-overview)
 - Course coverage matrix: `docs/SPEC.md` section 5.3
 
 ## Check yourself
@@ -108,6 +113,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - Prefer the AI Skills Navigator practice assessment; treat `aka.ms/AZ104-LearnPA` as the still-hosted but no-longer-updated legacy path.
 - Passing score 700, duration 100 minutes, renewal 12 months—confirm on the official pages before you book.
 - Encryption at host is on the live outline; do not replace it with ADE when you revise.
+- Blob and container soft delete appear on the live storage outline; treat them as a known A08 gap and read the Learn pages.
 - A17 creates no new billable resources; Entra mutations stay in the A05 test tenant or become sandbox/`[EXPLAIN]` only.
 
 ## Exercises
@@ -118,7 +124,7 @@ Exercises in this unit:
 |---|--------|-----|------|------|
 | 1 | e01-practice-assessment | PORTAL | M | Run the current practice assessment; record domain misses |
 | 2 | e02-coverage-matrix-walkthrough | EXPLAIN | M | Walk the study guide against SPEC 5.3 |
-| 3 | e03-predict-exam-scenarios | PREDICT | M | Predict outcomes for exam-shaped scenarios |
+| 3 | e03-predict-exam-scenarios | PREDICT | S | Predict outcomes for exam-shaped scenarios |
 | 4 | e04-entra-and-portal-review | PORTAL, CLI | M | Entra + portal gap review (A05 test tenant or sandbox/`EXPLAIN` only) |
 
 ## Drills

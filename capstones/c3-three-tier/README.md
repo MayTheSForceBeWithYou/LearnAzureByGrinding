@@ -2,26 +2,26 @@
 
 ## Overview
 
-You have learned storage, App Service, monitoring, and backup through units A06–A08, A14, A15, and A16 (A12 only as background). This capstone integrates those skills into a small three-tier (or two-tier) application: network placement, an **App Service** app tier, durable storage, Monitor alerts, and a backup policy—**no VMs by default**.
+You have learned storage, App Service, monitoring, and backup through units A06–A08, A14, A15, and A16 (A12 background only). This capstone integrates those skills into a small three-tier application **without VMs**: network placement for the data tier, an **F1 Linux App Service** app tier, durable storage behind a VNet firewall, Monitor alerts, and a Backup vault with a blob policy.
 
-Attempt this capstone after completing **A16**. You will write a Bicep deployment that builds an offline-testable application slice the harness can grade. Prefer App Service **F1** when constraints allow; move to a paid plan only when the exercise requires a feature F1 cannot host, and tear that plan down the same day.
+Attempt this capstone after completing **A16**. You will write a Bicep deployment that builds an offline-testable application slice the harness can grade. **F1 Linux App Service is mandatory**—no paid plan, no two-tier substitute that drops the free plan.
 
 After this capstone you can:
-- Compose network, App Service, and storage pieces into one coherent template without a default VM tier
-- Attach Monitor alerts (and the action-group pattern from A02/A15) to the app or its dependencies
-- Declare a backup policy appropriate to the vault kind the protected resource needs
-- Choose a two-tier shape when a third tier would violate the course cost rules
-- Tear the lab down the same day, including Monitor and Backup soft-delete purge warnings
+- Compose network, F1 App Service, and storage pieces into one coherent template without a VM tier
+- Attach Monitor alerts (and the action-group pattern from A02/A15) to storage or its dependencies
+- Declare a Backup vault and blob policy without enabling a backup instance
+- Explain why F1 cannot join the VNet and how the data tier stays protected anyway
+- Tear the lab down knowing Backup vault soft delete blocks same-day vault removal in public regions
 
 ## What you will build
 
 A resource-group-scoped Bicep deployment that declares:
 
-1. **Network placement** for the app—subnets and NSG association patterns from A09–A10 as the exercise requires. Concrete CIDRs are exercise-owned placeholders; do not copy lesson CIDRs from A09/C2.
-2. **An App Service application tier** (prefer F1 when the constraints allow). **No VMs by default.** If the exercise allows a two-tier shape (app + data) instead of a full three-tier, document that choice where the exercise asks.
-3. **Durable storage** for application data (storage account and/or file/blob surface from A06–A08) with course tags and HTTPS-only posture the unit already taught.
-4. **Azure Monitor** pieces: at least one alert rule and an action group wired so a failure signal notifies; diagnostic settings to a small Log Analytics workspace only if the exercise requires log collection. Stay inside the Analytics Logs **first 5 GB/month free** grant when possible (SPEC 10.7).
-5. **Backup**: a vault kind that matches the protected resource, plus a backup policy. Do not enable protection and walk away—protected-instance fees are **monthly**, not hourly (SPEC 10.7; Backup pricing). Retention days and schedules are exercise-owned—do not invent them in this README.
+1. **VNet, NSGs, and storage firewall for the data tier.** Free-tier App Service has no regional VNet integration, so the app is not placed in the VNet. The VNet, NSGs and storage firewall protect the data tier. Concrete names and CIDRs are exercise-owned—do not invent them here.
+2. **An F1 Linux App Service application tier** (mandatory free plan; Linux/`reserved`). **No VMs.** Do not add VNet integration—F1 does not support it.
+3. **Durable storage** for application data with course tags, HTTPS-only posture, default-Deny network access, a VNet rule to the data subnet, and a Storage service endpoint on that subnet (A06–A08 patterns).
+4. **Azure Monitor** pieces: a Log Analytics workspace, a diagnostic setting, an action group, and a metric alert wired so a failure signal notifies. Stay inside the Analytics Logs **first 5 GB/month free** grant when possible (SPEC 10.7).
+5. **Backup**: a Backup vault plus a blob backup policy. Do **not** create a backup instance—protected-instance fees are billed at a monthly rate, prorated by day, never hourly (SPEC 10.7; Backup pricing). Retention days and schedules are exercise-owned—do not invent them in this README.
 
 No Azure Firewall, no VPN Gateway, no ExpressRoute, no Bastion unless a future exercise explicitly opts in with same-day teardown. Site Recovery replication is out of scope for the default C3 path—ASR is free for the instance fee only for the first 31 days, then **$25/month**, while storage/egress/failover compute still bill during the free window (SPEC 10.7).
 
@@ -29,22 +29,22 @@ No Azure Firewall, no VPN Gateway, no ExpressRoute, no Bastion unless a future e
 
 | Resource | Rate / note | Lab guidance |
 |----------|-------------|--------------|
-| App Service F1 | **$0.00** | Prefer for the default app tier |
-| App Service B1 Linux (if required) | $0.017/hour | **~$0.03** for 2 hours; empty plan still bills—delete the plan |
+| App Service F1 | **$0.00** | Mandatory app tier; no consumption meter |
+| App Service B1 Linux | $0.017/hour | **Optional / out of scope** for the default C3 path—do not use a paid plan |
 | Log Analytics / Monitor | First **5 GB/month** Analytics Logs free per billing account; then **$2.30/GB** ingestion; retention **$0.10/GB-month** after included days | Keep labs under the grant; delete the workspace when finished |
-| Recovery Services / Backup (VM protected instance) | **~$10/month** instance meter (Retail API East US) + LRS storage **$0.0224/GB-month** | Monthly meter—not "two-hour pennies." Soft-delete purge before vault delete |
+| Backup vault + blob policy | No protected-instance meter unless you add a backup instance. Enabling blob protection adds a monthly Azure Blob protected instance (~$10/month East US) plus storage. | Declare vault + policy only; do not enable a backup instance |
 | Site Recovery (only if an optional exercise enables it) | Free instance fee **31 days**, then **$25/month**; storage/egress/failover compute still bill | Default off. Never leave replication overnight |
-| Standard public IP (if any) | $0.005/hour | Bills until the IP resource is deleted |
+| Standard public IP | $0.005/hour | **Optional / out of scope**—F1 uses the default `*.azurewebsites.net` host; no public IP resource |
 
-**Cheaper path:** F1 (or no App Service plan beyond what the exercise requires), no public IP unless required, Monitor under the 5 GB grant, backup protection enabled only long enough to satisfy the exercise then removed with purge. Soft-delete on backup items means deleting a vault/items does **not** free the vault immediately—follow `lab-down` purge warnings (SPEC 10.7; soft-delete FAQ).
+**Cheaper path:** F1 only, Monitor under the 5 GB grant, Backup vault + policy without a backup instance. Soft delete on Backup vaults in public regions cannot be turned off, so a vault you deploy cannot be same-day torn down—no live `[LAB]` ships with this capstone for that reason (SPEC 10.7; enhanced soft delete).
 
 ## Constraints
 
-- **Offline-testable:** the template must compile, lint clean, pass PSRule, and satisfy structural tests without deploying to Azure unless you opt into a live lab path the exercise documents.
-- **Budget gate:** any live deploy assumes the course budget and tagging rules from A02 are already in place.
-- **No VMs by default:** App Service + storage (+ network/Monitor/backup). Two-tier is allowed when the exercise says so; do not add VMs unless constraints explicitly require them.
+- **Offline-testable:** the template must compile, lint clean, pass PSRule, and satisfy structural tests without deploying to Azure. No live `[LAB]` ships with this exercise.
+- **Budget gate:** any self-driven deploy assumes the course budget and tagging rules from A02 are already in place.
+- **No VMs; F1 mandatory:** App Service F1 Linux + storage (+ network/Monitor/Backup vault and policy). Do not substitute a paid plan or add VMs.
 - **No Firewall / VPN / ExpressRoute.**
-- **Teardown:** delete the lab resource group the same day (`lab-down` when the exercise ships it). Print and follow soft-delete / purge warnings for Recovery Services vaults, backup items, and Key Vaults if present. Leftover protected instances, paid App Service plans, public IPs, or ASR replication are how a short lab becomes a monthly bill.
+- **Teardown:** same-day teardown of a Backup vault is not possible because soft delete cannot be turned off in public regions. Prefer the offline path. If you deploy yourself anyway, follow soft-delete / purge warnings and expect the vault name to stay reserved until retention expires.
 
 ## Verify
 
@@ -54,24 +54,24 @@ From the capstone exercise folder (`capstones/c3-three-tier/e01-three-tier-app/`
 pwsh -File ../../../scripts/check.ps1
 ```
 
-The harness compiles the template, checks that it is lint- and PSRule-clean, and verifies the required resources and properties are present. It does not deploy to Azure unless you run a documented `lab-up` path separately.
+The harness compiles the template, checks that it is lint- and PSRule-clean, and verifies the required resources and properties are present. It does not deploy to Azure.
 
 ## Acceptance checks
 
-- Network, app/compute, and storage pieces exist and compose without overlapping the out-of-scope services listed above.
+- Network, F1 app, and storage pieces exist; the app is not VNet-integrated; storage uses default Deny plus a VNet rule.
 - At least one Monitor alert path (rule + action group) is present when the exercise requires monitoring.
-- Vault kind and backup policy match the protected resource; live protection is torn down with purge warnings followed.
+- Backup vault and blob policy match the protected resource kind; no backup instance is declared.
 - Offline `check.ps1` / verify-all structural checks pass on the completed template.
-- Same-day teardown for any live path; no overnight Backup protection or ASR replication.
+- No assumption of same-day Backup vault teardown; no overnight backup instance or ASR replication.
 
 ## Hints
 
-There is one hint: compose this from patterns you already wrote in A06–A08 (storage), A12 or A14 (compute/App Service), A15 (Monitor), and A16 (vaults and policy). Integration and cost discipline are the work, not inventing each resource type from scratch.
+There is one hint: compose this from patterns you already wrote in A06–A08 (storage), A14 (App Service; A12 background only), A15 (Monitor), and A16 (Backup vaults and policy). Integration and cost discipline are the work, not inventing each resource type from scratch.
 
 ## Related units
 
 - **A06–A08: Storage** — accounts, access, files/blobs for the data tier.
-- **A14: App Service** — app tier (F1 by default when allowed); A12 is background only unless an exercise explicitly adds VMs.
+- **A14: App Service** — F1 Linux app tier; A12 is background only.
 - **A15: Azure Monitor** — alerts, action groups, optional workspace diagnostics.
 - **A16: Backup and Site Recovery** — vault kinds, policy, soft-delete teardown; ASR only if explicitly optional.
 
@@ -81,4 +81,4 @@ The exercise folder is `e01-three-tier-app`. The starter ships in that folder un
 
 | # | Folder | Tag | Size | What |
 |---|--------|-----|------|------|
-| 1 | e01-three-tier-app | WRITE | L | Network + App Service (+ optional two-tier) + storage + Monitor alerts + backup policy; no VMs by default |
+| 1 | e01-three-tier-app | WRITE | L | Network + F1 Linux App Service + storage firewall + Monitor + Backup vault/blob policy; no VMs; no backup instance |

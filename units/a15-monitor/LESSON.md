@@ -38,9 +38,7 @@ resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
 }
 ```
 
-API version from the current Operational Insights workspaces Bicep types (verified with `bicep build` 0.49.2). Do not copy placeholder param values into exercise starters.
-
-**Cost (SPEC 10.7 East US):** Analytics Logs ingestion **$2.30/GB**; retention **$0.10/GB-month** after the included period (typically 31 days). **First 5 GB/month Analytics Logs ingestion is free per billing account.** A typical lab under that grant is **$0**. Ingestion beyond the grant is an optional costly path—tear the workspace down when finished. Pricing page (amounts often shown as placeholders unless signed in): [Azure Monitor pricing](https://azure.microsoft.com/pricing/details/monitor/). The free-grant wording on that page: "The first 5 GB/month per billing account in this tier are free."
+**Cost (SPEC 10.7 East US):** Analytics Logs ingestion **$2.30/GB**; retention **$0.10/GB-month** after the included period (typically 31 days). **First 5 GB/month Analytics Logs ingestion is free per billing account.** A typical lab under that grant is **$0**. Ingestion beyond the grant is an optional costly path—tear the workspace down when finished. Cite [Azure Monitor pricing](https://azure.microsoft.com/pricing/details/monitor/): "The first 5 GB/month per billing account in this tier are free."
 
 ### Diagnostic settings
 
@@ -89,11 +87,19 @@ resource diag 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
 }
 ```
 
-Which log/metric categories a resource exposes is resource-specific—read the resource's diagnostic blade or Learn reference when you reach the exercises.
+Which log/metric categories a resource exposes is resource-specific—read the resource's diagnostic blade or Learn reference when you reach the exercises. Storage **resource logs** hang off the blob, file, queue, and table **service child resources**, not the storage account itself, so pick the scope that exposes the category you need. When the destination is a Log Analytics workspace, `logAnalyticsDestinationType` chooses resource-specific tables versus the legacy `AzureDiagnostics` table: "Resource-specific: Data is written to individual tables for each category of the resource." Source: <https://learn.microsoft.com/azure/azure-monitor/essentials/resource-logs>.
+
+Ad-hoc KQL over a neutral table (no exercise literals):
+
+```kusto
+AzureActivity
+| where TimeGenerated > ago(1h)
+| summarize count() by OperationNameValue
+```
 
 ### Alerts, action groups, and processing rules
 
-"Alerts help you detect and address issues before users notice them by proactively notifying you when Azure Monitor data indicates there might be a problem with your infrastructure or application." An alert rule combines resources, a signal, and conditions; "The alert initiates the associated action group and updates the state of the alert." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-overview>. **Action groups** are the notification and automation fan-out: "Action groups define who gets notified and what actions are taken when an alert fires." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups>. "You can add up to five action groups to a single alert rule." "Multiple alert rules can use the same action group." Same page. **Alert processing rules** modify fired alerts (add or suppress action groups, filter, schedule) without rewriting every alert rule—see the alerts overview.
+"Alerts help you detect and address issues before users notice them by proactively notifying you when Azure Monitor data indicates there might be a problem with your infrastructure or application." An alert rule combines resources, a signal, and conditions; "The alert initiates the associated action group and updates the state of the alert." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-overview>. **Action groups** are the notification and automation fan-out: "Action groups define who gets notified and what actions are taken when an alert fires." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups>. "You can add up to five action groups to a single alert rule." "Multiple alert rules can use the same action group." Same page. **Alert processing rules** are `Microsoft.AlertsManagement/actionRules`; they modify fired alerts (add or suppress action groups, filter, schedule) without rewriting every alert rule. Log search alerts use `Microsoft.Insights/scheduledQueryRules` and are **regional**, unlike metric alerts (`Microsoft.Insights/metricAlerts`), which use `location: 'global'`.
 
 ```bicep
 // Placeholder values; scopes, schedules, severity, and thresholds come from the exercise.
@@ -153,13 +159,13 @@ resource alert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 }
 ```
 
-A02 already used an action group on a budget; here the same resource type serves metric and log alerts. Pass frequency, window, severity, and threshold as parameters.
+A02 already used an action group on a budget; here the same resource type serves metric alerts. Pass frequency, window, severity, and threshold as parameters.
 
 ### Insights and Network Watcher
 
-Azure Monitor **Insights** are curated portal experiences over the same data platform. For VMs, Learn's monitoring page: "Host metrics provide visibility into overall performance and load (CPU usage, network traffic, disk I/O). These are collected automatically at no cost." Guest metrics and guest logs need enhanced monitoring (Azure Monitor agent / data collection rules) and then incur ingestion. Source: <https://learn.microsoft.com/azure/azure-monitor/vm/monitor-vm> (current URL for the former VM Insights overview). Storage and network Insights follow the same pattern: portal-first interpretation, Bicep only where an Insights-related resource exists.
+Azure Monitor **Insights** are curated portal experiences over the same data platform. For VMs, Learn's monitoring page: "Host metrics provide visibility into overall performance and load (CPU usage, network traffic, disk I/O). These are collected automatically at no cost." Guest metrics and guest logs need enhanced monitoring (Azure Monitor agent / data collection rules) and then incur ingestion. Source: <https://learn.microsoft.com/azure/azure-monitor/vm/monitor-vm>. Storage and network Insights follow the same pattern: portal-first interpretation, Bicep only where an Insights-related resource exists.
 
-**Network Watcher** "provides a suite of tools to monitor, diagnose, view metrics, and enable or disable logs for Azure IaaS (Infrastructure-as-a-Service) resources." "Network Watcher isn't designed or intended for PaaS monitoring or Web analytics." Source: <https://learn.microsoft.com/azure/network-watcher/network-watcher-overview>. Tools include topology, Connection Monitor, IP flow verify, next hop, effective security rules, connection troubleshoot, and packet capture. **Connection Monitor** "provides unified and continuous network connectivity monitoring." Source: <https://learn.microsoft.com/azure/network-watcher/connection-monitor-overview>. Use these on a lab VNet from A09–A11; do not invent capture output—quote only shipped fixtures if present.
+**Network Watcher**: "Azure Network Watcher provides a suite of tools to monitor, diagnose, view metrics, and enable or disable logs for Azure IaaS (Infrastructure-as-a-Service) resources." "Network Watcher isn't designed or intended for PaaS monitoring or Web analytics." Source: <https://learn.microsoft.com/azure/network-watcher/network-watcher-overview>. Tools include topology, Connection Monitor, IP flow verify, next hop, effective security rules, connection troubleshoot, and packet capture. **Connection Monitor**: "Connection monitor provides unified and continuous network connectivity monitoring." Source: <https://learn.microsoft.com/azure/network-watcher/connection-monitor-overview>. Use these on a lab VNet from A09–A11; do not invent capture output—quote only shipped fixtures if present.
 
 ## Worked example: Workspace left after the lab
 
@@ -176,7 +182,8 @@ Learn: workspace create/maintain has no direct fee; you pay ingestion and retent
 | Metrics vs logs | Metrics are time series. Logs are queryable records in a workspace (KQL). |
 | Platform metrics vs guest metrics | Host/platform metrics arrive without an agent. Guest data needs AMA / enhanced monitoring and then bills ingestion. |
 | Action group vs alert rule | The rule evaluates a signal. The action group notifies or automates when the rule fires. |
-| Alert processing rule vs rewriting alerts | Processing rules suppress or redirect fired alerts; they do not replace the signal criteria. |
+| Alert processing rule vs rewriting alerts | Processing rules add or remove (suppress) action groups on fired alerts. They don't stop the rule evaluating, and the alert is still recorded and listed. |
+| Metric alert vs log search alert | Metric alerts are global (`metricAlerts`). Log search alerts are regional `scheduledQueryRules`. |
 | Network Watcher vs Connection Monitor | Watcher is the regional toolbox. Connection Monitor is the continuous path-monitoring feature inside it. |
 | Free 5 GB grant vs zero forever | The grant is per billing account per month for Analytics Logs. Past it, ingestion bills. |
 
@@ -187,8 +194,10 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - [Azure Monitor overview](https://learn.microsoft.com/azure/azure-monitor/overview)
 - [Log Analytics workspace overview](https://learn.microsoft.com/azure/azure-monitor/logs/log-analytics-workspace-overview)
 - [Diagnostic settings](https://learn.microsoft.com/azure/azure-monitor/essentials/diagnostic-settings)
+- [Resource logs](https://learn.microsoft.com/azure/azure-monitor/essentials/resource-logs)
 - [Alerts overview](https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-overview)
 - [Action groups](https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups)
+- [Manage alert rules](https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-manage-alert-rules)
 - [Monitor virtual machines](https://learn.microsoft.com/azure/azure-monitor/vm/monitor-vm)
 - [Network Watcher overview](https://learn.microsoft.com/azure/network-watcher/network-watcher-overview)
 - [Connection Monitor overview](https://learn.microsoft.com/azure/network-watcher/connection-monitor-overview)
@@ -208,7 +217,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 1. No. Learn: no direct cost for creating or maintaining a workspace; you pay for ingestion and retention.
 2. No. Learn: resource logs aren't collected by default—you create a diagnostic setting.
 3. No. One setting allows at most one of each destination type; two workspaces need two settings.
-4. No. Alert rules are separate resources; remove or retarget them yourself.
+4. No. Learn: "When you delete an Azure resource, associated metric alert rules aren't deleted automatically." Source: <https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-manage-alert-rules>.
 5. No. Learn: Network Watcher is not designed or intended for PaaS monitoring or Web analytics.
 
 </details>
@@ -217,7 +226,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 - Metrics arrive for free as platform signals; Analytics Logs ingestion is free only inside the first 5 GB/month per billing account (SPEC 10.7), then $2.30/GB.
 - Diagnostic settings are per resource and choose destinations; leftover settings and workspaces are a subscription-wide cost risk.
-- Alert rules evaluate; action groups notify; processing rules reshape fired alerts.
+- Alert rules evaluate; action groups notify; processing rules reshape fired alerts without stopping evaluation.
 - Insights are portal lenses over the same data; guest VM depth needs the agent path.
 - Network Watcher diagnoses IaaS paths; Connection Monitor watches them continuously—tear lab monitors and workspaces down when finished.
 
@@ -232,7 +241,7 @@ Exercises in this unit:
 | 3 | e03-log-search-alert-rule | MODIFY | S | Log search alert rule |
 | 4 | e04-broken-alert-scope | BUG | S | Alert scoped to the wrong resource |
 | 5 | e05-predict-alert-processing | PREDICT | S | What does this processing rule change? |
-| 6 | e06-network-watcher-and-insights | PORTAL, CLI | M | Network Watcher / Connection Monitor + Insights |
+| 6 | e06-network-watcher-and-insights | PORTAL, CLI | S | Network Watcher / Connection Monitor + Insights |
 
 ## Drills
 

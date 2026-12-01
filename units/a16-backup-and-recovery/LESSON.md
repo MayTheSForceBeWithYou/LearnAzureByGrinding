@@ -1,10 +1,8 @@
 # A16: Backup and Site Recovery
 
-<!-- Line-count note: A16 is on the SPEC 7.1 exception list (may go to 450 lines). Target here stays under the default 300. -->
-
 ## Advance organizer
 
-You have compute and storage worth protecting. This unit teaches Azure Backup vault kinds, backup policies, backup and restore operations, backup reports and alerts, and Azure Site Recovery (ASR) enough to explain (or optionally rehearse) Azure-to-Azure replication and failover. After this unit you can declare both vault kinds and a policy in Bicep, state why protected-instance fees are monthly, and tear vaults down only after soft-delete purge warnings are handled.
+You have compute and storage worth protecting. This unit teaches Azure Backup vault kinds, backup policies, backup and restore operations, backup reports and alerts, and Azure Site Recovery (ASR) enough to explain (or optionally rehearse) Azure-to-Azure replication and failover. After this unit you can declare both vault kinds and a policy in Bicep, state how protected-instance fees bill, and tear vaults down only after soft-delete constraints are handled.
 
 You must already know: **A00**, **A01**, **A02**, **A12** (or another cheap protectable resource), and **A15** enough to read backup alerts and reports.
 
@@ -20,21 +18,25 @@ After this unit you can:
 
 ### Two vault kinds
 
-AZ-104 asks for both vault types. A **Recovery Services vault** "is a storage entity in Azure that houses data. The data is typically copies of data or configuration information for virtual machines (VMs), workloads, servers, or workstations." You use it for IaaS VMs and several classic workloads; it also hosts Site Recovery configuration for many scenarios. Source: <https://learn.microsoft.com/azure/backup/backup-azure-recovery-services-vault-overview>.
+AZ-104 asks for both vault types. A **Recovery Services vault**: "A Recovery Services vault is a storage entity in Azure that houses data. The data is typically copies of data or configuration information for virtual machines (VMs), workloads, servers, or workstations." You use it for IaaS VMs and several classic workloads; it also hosts Site Recovery configuration for many scenarios. Source: <https://learn.microsoft.com/azure/backup/backup-azure-recovery-services-vault-overview>.
 
-A **Backup vault** "is a storage entity in Azure that houses backup data for certain newer workloads that Azure Backup supports." Source: <https://learn.microsoft.com/azure/backup/backup-vault-overview>. Examples on that page include Azure Blob and Azure Database for PostgreSQL; newer Data Protection workloads use this vault kind. Pick the vault kind the workload's Learn page names—do not assume one vault covers every datasource.
+A **Backup vault**: "A Backup vault is a storage entity in Azure that houses backup data for certain newer workloads that Azure Backup supports." Source: <https://learn.microsoft.com/azure/backup/backup-vault-overview>. Examples on that page include Azure Blob and Azure Database for PostgreSQL; newer Data Protection workloads use this vault kind. Pick the vault kind the workload's Learn page names—do not assume one vault covers every datasource.
 
 ```bicep
 param location string = resourceGroup().location
-// Placeholder values; vault names and Backup vault redundancy come from the exercise.
+// Teaching names/values differ from the exercise; pass SKU, identity, and store settings as params.
+param rsvSkuName string
+param rsvSkuTier string
 param backupVaultRedundancy string
+param backupVaultIdentityType string
+param backupDatastoreType string
 
 resource rsv 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
-  name: 'lagb-rsv-monkdemo'
+  name: 'lagb-rsv-teachx'
   location: location
   sku: {
-    name: 'RS0'
-    tier: 'Standard'
+    name: rsvSkuName
+    tier: rsvSkuTier
   }
   properties: {
     publicNetworkAccess: 'Enabled'
@@ -42,15 +44,15 @@ resource rsv 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
 }
 
 resource bv 'Microsoft.DataProtection/backupVaults@2024-04-01' = {
-  name: 'lagb-bv-monkdemo'
+  name: 'lagb-bv-teachx'
   location: location
   identity: {
-    type: 'SystemAssigned'
+    type: backupVaultIdentityType
   }
   properties: {
     storageSettings: [
       {
-        datastoreType: 'VaultStore'
+        datastoreType: backupDatastoreType
         type: backupVaultRedundancy
       }
     ]
@@ -58,39 +60,39 @@ resource bv 'Microsoft.DataProtection/backupVaults@2024-04-01' = {
 }
 ```
 
-API versions verified with `bicep build` 0.49.2 (types present; zero warnings). RSV `RS0`/`Standard` is the vault resource shape Azure exposes; Backup vault redundancy is parameterized so the lesson does not freeze exercise values.
+RSV SKU name/tier and Backup vault identity/datastore/redundancy are parameters so this snippet does not hard-code exercise values. Soft-delete settings live on the vault's `backupconfig` child resource (Recovery Services); see the enhanced soft-delete page for what public regions enforce.
 
 ### Backup policy, backup, restore, reports
 
-A **backup policy** sets schedule and retention for protected items associated with a vault. Policy JSON shapes differ between Recovery Services (classic VM policy) and Backup vault (Data Protection policy); declare the type the exercise names. **Backup** creates recovery points; **restore** materializes data from a recovery point to an original or alternate location. Those operations are portal/CLI (and optional `[LAB]`) in this unit—Bicep still owns vaults and policies.
+A **backup policy** sets schedule and retention for protected items associated with a vault. Policy JSON shapes differ between Recovery Services (classic VM policy) and Backup vault (Data Protection policy); declare the type the exercise names. Numeric retention and schedule fields have documented ranges on the workload's Learn and REST pages—stay inside those ranges. **Backup** creates recovery points; **restore** materializes data from a recovery point to an original or alternate location. Those operations are portal/CLI (and optional `[LAB]`) in this unit—Bicep still owns vaults and policies.
 
-Backup **reports and alerts** surface job success/failure and health. Recovery Services overview: monitoring gives "a transparent view of your Azure Backup and Azure Site Recovery jobs, get notification of an undesirable event with alerts, monitor metrics and health, and track your historical data with reports." Source: <https://learn.microsoft.com/azure/backup/backup-azure-recovery-services-vault-overview>. Read them in the portal or CLI; do not invent job output.
+Backup **reports and alerts** surface job success/failure and health. Recovery Services overview: "Monitoring your asset helps you to get a transparent view of your Azure Backup and Azure Site Recovery jobs, get notification of an undesirable event with alerts, monitor metrics and health, and track your historical data with reports." Source: <https://learn.microsoft.com/azure/backup/backup-azure-recovery-services-vault-overview>. Read them in the portal or CLI; do not invent job output.
 
 ### Cost: protected instances are monthly
 
 Azure Backup bills a **protected instance** fee plus backup storage. Pricing FAQ: "Protected instances: This is the primary billing unit for Azure Backup. Customers pay for the number of instances that are protected with the Azure backup service" And: "An instance is protected once you configure a backup policy for the computer, server, or database, and create a backup copy of the data." Source: <https://azure.microsoft.com/pricing/details/backup/>. Tables on that page price **"Azure Backup price per month"** / **"Protected instance price per month"** — not per hour. Same FAQ on mid-month start: "No, usage is prorated based on the number of days in a month that an instance has been protected."
 
-**Cost (SPEC 10.7 East US):** Retail API listed a single **Azure VM Protected Instance** meter at **$10.00/month**; LRS backup storage **$0.0224/GB-month**. SPEC 10.7: instance fee is a monthly meter, not hourly; a short lab that enables backup can still incur the month's instance charge. Est. lab: **up to ~$10 in the month you protect a VM**, plus cents of LRS for a small disk. Always `lab-down` and follow purge warnings. Cite also [Backup pricing](https://azure.microsoft.com/pricing/details/backup/).
+**Cost (SPEC 10.7 East US):** Retail API listed a single **Azure VM Protected Instance** meter at **$10.00/month**; LRS backup storage **$0.0224/GB-month**. Billed at a monthly rate, prorated by day, never hourly. A short lab is billed at least a day's proration, and up to ~$10 if left on for the month. Always `lab-down` and follow soft-delete constraints. Cite also [Backup pricing](https://azure.microsoft.com/pricing/details/backup/).
 
 ### Soft delete and vault deletion
 
-Soft delete is on by default for Recovery Services vaults. FAQ: "No, it's a built-in feature and enabled by default for all the Recovery Services vaults." Retention after delete: "No, it's fixed to 14 days of additional retention after the delete operation." Default soft-delete storage: "No, this 14-day additional retention comes free of cost as a part of soft-delete functionality." Source: <https://learn.microsoft.com/azure/backup/soft-delete-azure-backup-faq>. "The Recovery Services vault can't be deleted if there are backup items in soft-deleted state in the vault." Same FAQ.
+Soft delete is secure-by-default in public regions for both vault kinds and cannot be turned off in the portal. Retention is 14 days by default and can be extended to 180; the first 14 days are free and any extra days are billed. Deleted items (and deleted vaults) stay recoverable until the retention in force at deletion expires, so a vault with soft-deleted items cannot be removed until then. Sources: <https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about>, and the older FAQ still useful for undelete/restore wording: <https://learn.microsoft.com/azure/backup/soft-delete-azure-backup-faq>. Soft-delete settings live on the vault's `backupconfig` child resource.
 
-Delete-vault Learn page lists blockers including soft-deleted items and the portal/CLI purge path (disable soft delete, undelete, delete again) before the vault resource itself can go. Source: <https://learn.microsoft.com/azure/backup/backup-azure-delete-vault>. **Deleting a vault or items does not stop billing the moment you click delete** if soft-deleted data or leftover protection remains—follow `lab-down` purge warnings (SPEC 10.7). Soft-delete's default 14-day window is Learn's fixed security retention, not a policy value you invent in exercises.
+Delete-vault Learn page still lists blockers for vaults that hold soft-deleted items. Source: <https://learn.microsoft.com/azure/backup/backup-azure-delete-vault>. **Deleting a vault or items does not free the vault the moment you click delete** while soft-deleted data remains—follow `lab-down` warnings (SPEC 10.7).
 
 ### Azure Site Recovery
 
-"Azure Site Recovery (ASR) provides infrastructure resiliency for your business-critical workloads by providing continuous replication, failover, and recovery capabilities." "Site Recovery replicates workloads running on physical and virtual machines (VMs) from a primary site to a secondary location. When an outage occurs at your primary site, you fail over to a secondary location, and access apps from there." Source: <https://learn.microsoft.com/azure/site-recovery/site-recovery-overview>. Azure-to-Azure is the course scenario: replicate a VM to a paired region, optional test failover, then tear replication down.
+"Azure Site Recovery (ASR) provides infrastructure resiliency for your business-critical workloads by providing continuous replication, failover, and recovery capabilities." "Site Recovery replicates workloads running on physical and virtual machines (VMs) from a primary site to a secondary location. When an outage occurs at your primary site, you fail over to a secondary location, and access apps from there." Source: <https://learn.microsoft.com/azure/site-recovery/site-recovery-overview>. Azure-to-Azure is the course scenario: replicate a VM to a secondary (target) region, optional test failover, then tear replication down.
 
 **Cost (SPEC 10.7):** ASR instance **$25.00/month** after the **first 31 days free** per protected instance. Pricing page: "Azure Site Recovery is billed based on number of instances protected. Every instance that is protected with Azure Site Recovery is free for the first 31 days, as noted below." FAQ on that page: "Yes, even though Azure Site Recovery is free during the first 31 days of a protected instance, you might incur charges for Azure Storage, storage transactions, and data transfer. A recovered virtual machine might also incur Azure compute charges." Source: <https://azure.microsoft.com/pricing/details/site-recovery/>. Leaving replication past day 31 adds **$25/month** per VM; failover creates target compute you must delete. Default path: `[EXPLAIN]` plus a Microsoft Learn sandbox; live ASR is opt-in same-day `[LAB]` with `up.bicep` / `lab-up` / `lab-down`.
 
 ## Worked example: Soft-deleted item still blocks the vault
 
-You protect a small lab VM to `lagb-rsv-monkdemo`, finish the restore drill, stop backup with delete data, then immediately try `lab-down` to remove the vault. Delete fails while the item sits in soft delete.
+You protect a small lab VM to `lagb-rsv-teachx`, finish the restore drill, stop backup with delete data, then immediately try `lab-down` to remove the vault. Delete fails while the item sits in soft delete.
 
-Learn soft-delete FAQ: vault cannot be deleted with soft-deleted items present; items permanently clear after 14 days unless you disable soft delete, undelete, and delete again to purge. SPEC 10.7: soft-delete blocks vault deletion until undelete and purge; default 14-day soft-delete storage is not billed, but longer retention is. Protected-instance fees are a monthly meter, not hourly—enabling protection, even briefly, can still incur the month's instance charge (SPEC 10.7).
+Learn enhanced soft delete: soft delete is enforced in public regions and cannot be turned off in the portal; deleted items remain recoverable until the vault's soft-delete retention at deletion expires, and vaults with soft-deleted items cannot be removed until then. Soft-delete settings live on the vault's `backupconfig` child. Protected-instance fees are billed at a monthly rate, prorated by day, never hourly—a short lab is billed at least a day's proration, and up to ~$10 if left on for the month (Backup pricing FAQ; SPEC 10.7).
 
-**The plausible wrong reading.** You might expect "delete vault" to be as final as deleting a resource group of VMs, and that a two-hour lab cannot produce a monthly line item. Soft-deleted backup data keeps the vault alive; the protected-instance meter is monthly, not hourly.
+**The plausible wrong reading.** You might expect "delete vault" to be as final as deleting a resource group of VMs, and that a two-hour lab cannot produce a billed line item. Soft-deleted backup data keeps the vault alive; the protected-instance meter is monthly (prorated by day), not hourly.
 
 ## Distinctions worth keeping straight
 
@@ -98,8 +100,8 @@ Learn soft-delete FAQ: vault cannot be deleted with soft-deleted items present; 
 |-----------|---------------------|
 | Recovery Services vault vs Backup vault | RSV: VMs and classic workloads (+ ASR config). Backup vault: newer Data Protection workloads (Blob, PostgreSQL, and peers). |
 | Backup vs Site Recovery | Backup stores recovery points for restore. ASR continuously replicates for failover to another region. |
-| Protected instance fee vs storage | Instance fee is monthly per protected item. Storage is per GB-month of backup data. |
-| Soft delete vs policy retention | Soft delete is a post-delete safety window (default 14 days, Learn). Policy retention is how long recovery points live while protected. |
+| Protected instance fee vs storage | Instance fee is monthly (prorated by day) per protected item. Storage is per GB-month of backup data. |
+| Soft delete vs policy retention | Soft delete is a post-delete recoverability window (default 14 days, extendable; Learn enhanced soft delete). Policy retention is how long recovery points live while protected. |
 | ASR free days vs free lab | First 31 days waive the ASR **instance** fee only; storage, egress, and failover compute still bill. |
 | Test failover vs production failover | Test failover validates without breaking replication; production failover changes where the workload runs. |
 
@@ -109,6 +111,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 - [Recovery Services vault overview](https://learn.microsoft.com/azure/backup/backup-azure-recovery-services-vault-overview)
 - [Backup vault overview](https://learn.microsoft.com/azure/backup/backup-vault-overview)
+- [Enhanced soft delete (secure by default)](https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about)
 - [Soft delete FAQ](https://learn.microsoft.com/azure/backup/soft-delete-azure-backup-faq)
 - [Delete a Recovery Services vault](https://learn.microsoft.com/azure/backup/backup-azure-delete-vault)
 - [Azure Site Recovery overview](https://learn.microsoft.com/azure/site-recovery/site-recovery-overview)
@@ -126,8 +129,8 @@ These are reference, not the reading. The lesson is the reading; the links are w
 <details>
 <summary>Answers</summary>
 
-1. No. The fee is a monthly meter, not hourly; a short lab can still incur the month's instance charge (SPEC 10.7; Backup pricing tables are per month).
-2. No. Soft-delete FAQ: the vault can't be deleted while soft-deleted items remain.
+1. No. Billed at a monthly rate, prorated by day, never hourly; a short lab is billed at least a day's proration, and up to ~$10 if left on for the month (Backup pricing FAQ; SPEC 10.7).
+2. No. Soft-deleted items block vault removal until the soft-delete retention in force at deletion expires (enhanced soft-delete Learn page).
 3. No. Site Recovery pricing FAQ: storage, transactions, data transfer, and recovered VM compute can still bill during the free instance window.
 4. Backup vault. Learn Backup vault overview lists Azure Blob among newer workloads.
 5. $25.00 per protected instance per month (SPEC 10.7; Site Recovery pricing).
@@ -137,8 +140,8 @@ These are reference, not the reading. The lesson is the reading; the links are w
 ## Takeaways
 
 - Declare the vault kind the workload requires; RSV and Backup vault are not interchangeable.
-- Protected-instance fees are a monthly meter, not hourly, so a short backup lab can still incur the month's instance charge.
-- Soft delete keeps deleted backup data for a fixed Learn window and blocks vault deletion until purged—`lab-down` warnings are mandatory.
+- Protected-instance fees are billed at a monthly rate, prorated by day, never hourly—a short lab is at least a day's proration.
+- Soft delete is secure-by-default in public regions for both vault kinds and cannot be turned off in the portal; vaults with soft-deleted items cannot be removed until retention expires.
 - ASR instance fee is free 31 days, then $25/month; storage, egress, and failover compute bill inside the free window too.
 - Default ASR path is explain/sandbox; live replication is same-day opt-in only—never leave protection or replication overnight.
 
