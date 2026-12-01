@@ -1,0 +1,52 @@
+{
+  "note": "Constructed name list for the e06 walkthrough. Not az output. IDs are all-zero.",
+  "subscriptionId": "00000000-0000-0000-0000-000000000000",
+  "references": [
+    {
+      "unit": "A09 e01",
+      "kind": "virtualNetwork",
+      "name": "lagb-vnet",
+      "subnets": ["app", "data"]
+    },
+    {
+      "unit": "A09 e02",
+      "kind": "virtualNetwork",
+      "name": "lagb-vnet-hub"
+    },
+    {
+      "unit": "A09 e02",
+      "kind": "virtualNetwork",
+      "name": "lagb-vnet-spoke"
+    },
+    {
+      "unit": "A10 e01",
+      "kind": "virtualNetwork",
+      "name": "lagb-vnet-app"
+    },
+    {
+      "unit": "A10 e03 lab",
+      "kind": "virtualNetwork",
+      "name": "lagb-vnet-bastion"
+    },
+    {
+      "unit": "A12 e01",
+      "kind": "virtualMachine",
+      "name": "vm-a12e01-linux"
+    },
+    {
+      "unit": "C2 e01",
+      "kind": "virtualNetwork",
+      "name": "lagb-c2-hub"
+    },
+    {
+      "unit": "C2 e01",
+      "kind": "virtualNetwork",
+      "name": "lagb-c2-spoke1"
+    },
+    {
+      "unit": "C2 e01",
+      "kind": "virtualNetwork",
+      "name": "lagb-c2-spoke2"
+    }
+  ]
+}
