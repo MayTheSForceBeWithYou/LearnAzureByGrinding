@@ -11,7 +11,7 @@ After this capstone you can:
 - Attach Monitor alerts (and the action-group pattern from A02/A15) to storage or its dependencies
 - Declare a Backup vault and blob policy without enabling a backup instance
 - Explain why F1 cannot join the VNet and how the data tier stays protected anyway
-- Tear the lab down knowing Backup vault soft delete blocks same-day vault removal in public regions
+- Prefer the offline path: no live `[LAB]` ships, and Backup vault soft delete cannot be turned off in public regions so protected items delay cleanup
 
 ## What you will build
 
@@ -36,7 +36,7 @@ No Azure Firewall, no VPN Gateway, no ExpressRoute, no Bastion unless a future e
 | Site Recovery (only if an optional exercise enables it) | Free instance fee **31 days**, then **$25/month**; storage/egress/failover compute still bill | Default off. Never leave replication overnight |
 | Standard public IP | $0.005/hour | **Optional / out of scope**—F1 uses the default `*.azurewebsites.net` host; no public IP resource |
 
-**Cheaper path:** F1 only, Monitor under the 5 GB grant, Backup vault + policy without a backup instance. Soft delete on Backup vaults in public regions cannot be turned off, so a vault you deploy cannot be same-day torn down—no live `[LAB]` ships with this capstone for that reason (SPEC 10.7; enhanced soft delete).
+**Cheaper path:** F1 only, Monitor under the 5 GB grant, Backup vault + policy without a backup instance. If you protect anything, soft delete delays cleanup (SPEC 10.7). With no backup instance, the vault holds no items. Soft delete cannot be turned off in public regions; no live `[LAB]` ships with this capstone (enhanced soft delete).
 
 ## Constraints
 
@@ -44,7 +44,7 @@ No Azure Firewall, no VPN Gateway, no ExpressRoute, no Bastion unless a future e
 - **Budget gate:** any self-driven deploy assumes the course budget and tagging rules from A02 are already in place.
 - **No VMs; F1 mandatory:** App Service F1 Linux + storage (+ network/Monitor/Backup vault and policy). Do not substitute a paid plan or add VMs.
 - **No Firewall / VPN / ExpressRoute.**
-- **Teardown:** same-day teardown of a Backup vault is not possible because soft delete cannot be turned off in public regions. Prefer the offline path. If you deploy yourself anyway, follow soft-delete / purge warnings and expect the vault name to stay reserved until retention expires.
+- **Teardown:** Prefer the offline path—no live `[LAB]` ships. Soft delete cannot be turned off in public regions; if you protect anything, cleanup is delayed. With no backup instance, the vault holds no items. If you deploy yourself anyway, follow soft-delete / purge warnings.
 
 ## Verify
 
@@ -62,7 +62,7 @@ The harness compiles the template, checks that it is lint- and PSRule-clean, and
 - At least one Monitor alert path (rule + action group) is present when the exercise requires monitoring.
 - Backup vault and blob policy match the protected resource kind; no backup instance is declared.
 - Offline `check.ps1` / verify-all structural checks pass on the completed template.
-- No assumption of same-day Backup vault teardown; no overnight backup instance or ASR replication.
+- No overnight backup instance or ASR replication; soft delete delays cleanup if you protect anything.
 
 ## Hints
 

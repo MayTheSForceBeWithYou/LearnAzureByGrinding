@@ -60,7 +60,7 @@ resource bv 'Microsoft.DataProtection/backupVaults@2024-04-01' = {
 }
 ```
 
-RSV SKU name/tier and Backup vault identity/datastore/redundancy are parameters so this snippet does not hard-code exercise values. Soft-delete settings live on the vault's `backupconfig` child resource (Recovery Services); see the enhanced soft-delete page for what public regions enforce.
+RSV SKU name/tier and Backup vault identity/datastore/redundancy are parameters so this snippet does not hard-code exercise values. Recovery Services vaults use the `backupconfig` child; Backup vaults use `properties.securitySettings.softDeleteSettings`. See the enhanced soft-delete page for what public regions enforce.
 
 ### Backup policy, backup, restore, reports
 
@@ -76,9 +76,9 @@ Azure Backup bills a **protected instance** fee plus backup storage. Pricing FAQ
 
 ### Soft delete and vault deletion
 
-Soft delete is secure-by-default in public regions for both vault kinds and cannot be turned off in the portal. Retention is 14 days by default and can be extended to 180; the first 14 days are free and any extra days are billed. Deleted items (and deleted vaults) stay recoverable until the retention in force at deletion expires, so a vault with soft-deleted items cannot be removed until then. Sources: <https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about>, and the older FAQ still useful for undelete/restore wording: <https://learn.microsoft.com/azure/backup/soft-delete-azure-backup-faq>. Soft-delete settings live on the vault's `backupconfig` child resource.
+Soft delete is secure-by-default in public regions for both vault kinds and cannot be turned off in the portal. Retention is 14 days by default and can be extended to 180; the first 14 days are free and any extra days are billed. Deleted items stay recoverable until the retention in force at deletion expires. Deleting a vault that holds soft-deleted items moves the vault into a soft-deleted state (and its name can be reused), while the delete-vault page still lists soft-deleted items as a blocker; either way, plan for delayed, not instant, cleanup. Sources: <https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about>, and the older FAQ still useful for undelete/restore wording: <https://learn.microsoft.com/azure/backup/soft-delete-azure-backup-faq>. Recovery Services vaults use the `backupconfig` child; Backup vaults use `properties.securitySettings.softDeleteSettings`.
 
-Delete-vault Learn page still lists blockers for vaults that hold soft-deleted items. Source: <https://learn.microsoft.com/azure/backup/backup-azure-delete-vault>. **Deleting a vault or items does not free the vault the moment you click delete** while soft-deleted data remains—follow `lab-down` warnings (SPEC 10.7).
+Delete-vault Learn page still lists soft-deleted items among blockers. Source: <https://learn.microsoft.com/azure/backup/backup-azure-delete-vault>. Soft delete means **cleanup is delayed, not instant**—follow `lab-down` warnings (SPEC 10.7).
 
 ### Azure Site Recovery
 
@@ -90,9 +90,9 @@ Delete-vault Learn page still lists blockers for vaults that hold soft-deleted i
 
 You protect a small lab VM to `lagb-rsv-teachx`, finish the restore drill, stop backup with delete data, then immediately try `lab-down` to remove the vault. Delete fails while the item sits in soft delete.
 
-Learn enhanced soft delete: soft delete is enforced in public regions and cannot be turned off in the portal; deleted items remain recoverable until the vault's soft-delete retention at deletion expires, and vaults with soft-deleted items cannot be removed until then. Soft-delete settings live on the vault's `backupconfig` child. Protected-instance fees are billed at a monthly rate, prorated by day, never hourly—a short lab is billed at least a day's proration, and up to ~$10 if left on for the month (Backup pricing FAQ; SPEC 10.7).
+Learn enhanced soft delete: soft delete is enforced in public regions and cannot be turned off in the portal; deleted items stay recoverable until the retention in force at deletion expires. Deleting a vault that holds soft-deleted items moves the vault into a soft-deleted state (name reusable), while the delete-vault page still lists soft-deleted items as a blocker—plan for delayed cleanup either way. Recovery Services vaults use the `backupconfig` child; Backup vaults use `properties.securitySettings.softDeleteSettings`. Protected-instance fees are billed at a monthly rate, prorated by day, never hourly—a short lab is billed at least a day's proration, and up to ~$10 if left on for the month (Backup pricing FAQ; SPEC 10.7).
 
-**The plausible wrong reading.** You might expect "delete vault" to be as final as deleting a resource group of VMs, and that a two-hour lab cannot produce a billed line item. Soft-deleted backup data keeps the vault alive; the protected-instance meter is monthly (prorated by day), not hourly.
+**The plausible wrong reading.** You might expect "delete vault" to be as final as deleting a resource group of VMs, and that a two-hour lab cannot produce a billed line item. Soft delete delays cleanup (Learn pages disagree on whether the vault is blocked or soft-deleted); the protected-instance meter is monthly (prorated by day), not hourly.
 
 ## Distinctions worth keeping straight
 
@@ -130,7 +130,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 <summary>Answers</summary>
 
 1. No. Billed at a monthly rate, prorated by day, never hourly; a short lab is billed at least a day's proration, and up to ~$10 if left on for the month (Backup pricing FAQ; SPEC 10.7).
-2. No. Soft-deleted items block vault removal until the soft-delete retention in force at deletion expires (enhanced soft-delete Learn page).
+2. Not cleanly. Learn is inconsistent: the delete-vault page lists soft-deleted items as a blocker, and the enhanced soft-delete page says the vault moves to a soft-deleted state. Plan on delayed cleanup either way.
 3. No. Site Recovery pricing FAQ: storage, transactions, data transfer, and recovered VM compute can still bill during the free instance window.
 4. Backup vault. Learn Backup vault overview lists Azure Blob among newer workloads.
 5. $25.00 per protected instance per month (SPEC 10.7; Site Recovery pricing).
@@ -141,7 +141,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 - Declare the vault kind the workload requires; RSV and Backup vault are not interchangeable.
 - Protected-instance fees are billed at a monthly rate, prorated by day, never hourly—a short lab is at least a day's proration.
-- Soft delete is secure-by-default in public regions for both vault kinds and cannot be turned off in the portal; vaults with soft-deleted items cannot be removed until retention expires.
+- Soft delete is secure-by-default in public regions for both vault kinds and cannot be turned off in the portal; deleting a vault with soft-deleted items yields delayed cleanup (soft-deleted vault and/or delete-vault blockers—Learn pages disagree on the exact path).
 - ASR instance fee is free 31 days, then $25/month; storage, egress, and failover compute bill inside the free window too.
 - Default ASR path is explain/sandbox; live replication is same-day opt-in only—never leave protection or replication overnight.
 
