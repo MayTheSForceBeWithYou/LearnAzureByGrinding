@@ -4,7 +4,7 @@
 
 Explain Azure Disk Encryption (ADE) in `ANSWER.md`: what it encrypts, why it needs a Key Vault, and how it differs from server-side encryption and from encryption at host. The live ADE lab is **optional**. You can finish the exercise without deploying.
 
-Microsoft's AZ-104 study guide **as of April 17, 2026** lists "Configure encryption at host for Azure virtual machines" under Create and configure virtual machines (<https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104>). This unit still covers ADE because SPEC A12 names it and ADE remains available until **15 September 2028**. After that date, ADE-encrypted disks fail to unlock across reboots. For new VMs, Learn recommends encryption at host. Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview> (retirement banner) and <https://learn.microsoft.com/azure/virtual-machines/disk-encryption-overview>.
+Microsoft's AZ-104 study guide **as of April 17, 2026** lists "Configure encryption at host for Azure virtual machines" under Create and configure virtual machines (<https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104>). SPEC A12 keeps that official bullet and still covers ADE until **15 September 2028** (optional live lab). After that date, ADE-encrypted disks fail to unlock across reboots. For new VMs, Learn recommends encryption at host. Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview> (retirement banner) and <https://learn.microsoft.com/azure/virtual-machines/disk-encryption-overview>.
 
 ## Constraints
 

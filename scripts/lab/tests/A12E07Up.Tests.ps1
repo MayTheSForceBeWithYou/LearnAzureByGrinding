@@ -6,6 +6,7 @@ BeforeAll {
     Import-Module (Join-Path $labDir 'LabGuard.psm1') -Force
     $script:ExDir = (Resolve-Path (Join-Path $labDir '../../units/a12-virtual-machines/e07-azure-disk-encryption')).Path
     $script:Up = Join-Path $script:ExDir 'up.ps1'
+    $script:Down = Join-Path $script:ExDir 'down.ps1'
     $script:LabEnv = [pscustomobject]@{ prefix = 'lagb'; location = 'eastus'; owner = 'n8' }
     $script:Tags = [ordered]@{
         course   = 'LearnAzureByGrinding'
@@ -88,5 +89,40 @@ Describe 'a12-e07 up.ps1 DeployEncryptedVm overrides' {
                 -DeployEncryptedVm -SshPublicKeyPath $notPub } |
             Should -Throw '*.pub*'
         @(Get-DeployArgs).Count | Should -Be 0
+    }
+}
+
+Describe 'a12-e07 down.ps1 Key Vault purge warning' {
+    # down.ps1 calls exported Invoke-LabAz from script scope, so mock az (not -ModuleName).
+    BeforeEach {
+        $global:A12DownCalls = [System.Collections.Generic.List[object]]::new()
+        function global:az {
+            param([Parameter(ValueFromRemainingArguments)][object[]]$AzRemaining)
+            $cmd = @($AzRemaining | Where-Object { $_ -notin @('--only-show-errors', '--output', 'json') })
+            $global:A12DownCalls.Add(($cmd -join ' '))
+            $global:LASTEXITCODE = 0
+            '{"name":"deleted"}'
+        }
+    }
+    AfterEach {
+        Remove-Variable -Name A12DownCalls -Scope Global -ErrorAction SilentlyContinue
+        function global:az { throw 'TEST BUG: the real az was called' }
+    }
+
+    It 'prints that purge protection blocks purge until 90-day retention ends and the name stays reserved' {
+        $out = & $script:Down -LabEnv $script:LabEnv *>&1 | Out-String
+        $global:A12DownCalls | Should -Contain 'group delete --name lagb-a12-e07-azure-disk-encryption --yes --no-wait'
+        $out | Should -Match 'purge protection'
+        $out | Should -Match 'cannot be purged'
+        $out | Should -Match '90-day'
+        $out | Should -Match 'reserved'
+        $out | Should -Match 'kva12e07'
+        $out | Should -Match 'same day'
+        $out | Should -Not -Match 'az login'
+    }
+
+    It '-WhatIf does not delete' {
+        & $script:Down -LabEnv $script:LabEnv -WhatIf *> $null
+        @($global:A12DownCalls).Count | Should -Be 0
     }
 }
