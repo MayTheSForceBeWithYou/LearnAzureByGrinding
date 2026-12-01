@@ -110,7 +110,7 @@ resource shutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
 }
 ```
 
-**Cost (SPEC 10.7 East US):** Lab VMs bill for compute, managed disks, and any public IP while those resources exist. Disks and public IPs keep billing after compute stops until you delete them. Leftover disk and leftover PIP monthly rates are in SPEC 10.7. Key Vault Standard operations also meter when you use ADE. Tear down with `lab-down` after each `[LAB]`. Cite also [Linux VM pricing](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/pricing/details/key-vault/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/).
+**Cost (SPEC 10.7 East US, same-day teardown):** Auto-shutdown / move-VM labs use a B-series size at about **$0.0125/h**. The optional ADE lab VM is about **$0.0874/h** (~**$0.17–$0.18** for a two-hour run); leave that VM running and compute is about **$61/month** plus about **$3.07/month** in disks. Disks and public IPs keep billing after compute stops until you delete them. ADE itself is free; Key Vault operations also bill—delete the vault with the lab. Tear down with `lab-down` after each `[LAB]`. Cite also [Linux VM pricing](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/pricing/details/key-vault/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/).
 
 ### Sizes and managed disks
 
@@ -136,7 +136,7 @@ Encryption at host and ADE are mutually exclusive on the same VM. Learn restrict
 
 ### Azure Disk Encryption (optional lab)
 
-**ADE** encrypts OS/data volumes inside the guest (BitLocker on Windows, DM-Crypt on Linux) with keys in **Key Vault**. Windows FAQ: "There's no charge for encrypting VM disks with Azure Disk Encryption, but there are charges associated with the use of Azure Key Vault." Source: <https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq>. You still pay for the VM, managed disks, Key Vault Standard operations, and any public IP (SPEC 10.7). Learn: "Azure Disk Encryption is scheduled for retirement on September 15, 2028." "Until that date, you can continue to use Azure Disk Encryption without disruption." Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview>. Linux ADE has a memory floor on that page: **2 GB** for "Linux VMs when only encrypting data volumes" and **8 GB** for "Linux VMs when encrypting both data and OS volumes, and where the root (/) file system usage is 4 GB or less." Size ADE labs from that table—not from the smallest B-series compute rate. Optional costly `[LAB]` e07 ships `up.bicep` / `lab-up` / `lab-down` (`-DeployEncryptedVm`, `-SshPublicKeyPath`).
+**ADE** encrypts OS/data volumes inside the guest (BitLocker on Windows, DM-Crypt on Linux) with keys in **Key Vault**. Windows FAQ: "There's no charge for encrypting VM disks with Azure Disk Encryption, but there are charges associated with the use of Azure Key Vault." Source: <https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq>. ADE is free; Key Vault and compute still bill (SPEC 10.7 rates above)—delete the vault with the lab. Learn: "Azure Disk Encryption is scheduled for retirement on September 15, 2028." "Until that date, you can continue to use Azure Disk Encryption without disruption." Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview>. Linux ADE has a memory floor on that page: **2 GB** for "Linux VMs when only encrypting data volumes" and **8 GB** for "Linux VMs when encrypting both data and OS volumes, and where the root (/) file system usage is 4 GB or less." Size ADE labs from that table—not from the smallest B-series compute rate. Optional costly `[LAB]` e07 ships `up.bicep` / `lab-up` / `lab-down` (`-DeployEncryptedVm`, `-SshPublicKeyPath`).
 
 ### Move a VM (portal / CLI only)
 
@@ -204,7 +204,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - Every lab VM uses B-series, auto-shutdown, and same-day `lab-down`; no VPN, Firewall, or D-series padding.
 - Guest shutdown still bills compute; deallocate releases the host lease, while disks and PIPs can keep billing until deleted.
 - Zones pin hardware to a datacenter; sets spread fault domains; scale sets manage many identical VMs.
-- Encryption at host is the AZ-104 VM encryption objective; ADE remains optional until 15 September 2028 and cannot share a VM with encryption at host.
+- Encryption at host is the AZ-104 VM encryption objective; ADE remains optional until 15 September 2028 and cannot share a VM with encryption at host. ADE is free; Key Vault and compute still bill—tear the vault down with the lab.
 - RG/subscription moves are portal/CLI Resource Manager operations; region moves are a different toolpath.
 
 ## Exercises
