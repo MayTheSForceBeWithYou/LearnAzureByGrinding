@@ -1,0 +1,47 @@
+[
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a12e05/providers/Microsoft.Compute/virtualMachines/vm-a12e05-web",
+    "location": "eastus",
+    "name": "vm-a12e05-web",
+    "type": "Microsoft.Compute/virtualMachines",
+    "zones": ["1"],
+    "properties": {
+      "availabilitySet": null,
+      "hardwareProfile": { "vmSize": "Standard_B1s" },
+      "storageProfile": {
+        "osDisk": { "name": "os-web" },
+        "dataDisks": []
+      }
+    }
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a12e05/providers/Microsoft.Compute/virtualMachines/vm-a12e05-app",
+    "location": "eastus",
+    "name": "vm-a12e05-app",
+    "type": "Microsoft.Compute/virtualMachines",
+    "zones": ["2"],
+    "properties": {
+      "availabilitySet": null,
+      "hardwareProfile": { "vmSize": "Standard_B1s" },
+      "storageProfile": {
+        "osDisk": { "name": "os-app" },
+        "dataDisks": []
+      }
+    }
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a12e05/providers/Microsoft.Compute/virtualMachines/vm-a12e05-db",
+    "location": "eastus",
+    "name": "vm-a12e05-db",
+    "type": "Microsoft.Compute/virtualMachines",
+    "zones": ["3"],
+    "properties": {
+      "availabilitySet": null,
+      "hardwareProfile": { "vmSize": "Standard_B1s" },
+      "storageProfile": {
+        "osDisk": { "name": "os-db" },
+        "dataDisks": []
+      }
+    }
+  }
+]
