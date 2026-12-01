@@ -4,6 +4,8 @@
 
 The data disk is in a different availability zone from the VM, so the attach is invalid. Put `vm-a12e04-*` and `disk-a12e04-data` in the **same** zone, and explain the defect in `ANSWER.md`.
 
+> **This starter is supposed to fail its tests, on purpose.** This is a `[BUG]`. The template already has the VM and data disk; they compile. They sit in different availability zones, so the attach is invalid. Tests fail until you put both in the same zone. Nothing to uncomment or delete.
+
 ## Constraints
 
 - Keep the zonal Linux VM `vm-a12e04-*` and the data disk `disk-a12e04-data`.

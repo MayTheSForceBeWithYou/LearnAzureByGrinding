@@ -31,9 +31,11 @@ From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* wo
 
 Optional and costly. **Skip it** if you only need the EXPLAIN. ADE itself is free; you pay for the VM, disks, and Key Vault operations.
 
-`up.bicep` always deploys Key Vault `kva12e07*` (Standard, `enabledForDiskEncryption`, purge protection, soft-delete, RBAC). The encrypted VM is opt-in: `-DeployEncryptedVm -SshPublicKeyPath`. Example: `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeployEncryptedVm -SshPublicKeyPath ~/.ssh/id_ed25519.pub`. Do not put a key in `up.bicepparam`. Never commit a real key.
+`up.bicep` always deploys Key Vault `kva12e07*` (Standard, `enabledForDiskEncryption`, purge protection, soft-delete, RBAC) and Log Analytics workspace `lagb-a12e07-logs` (PerGB2018, 30-day retention, course tags). The vault's AuditEvent diagnostic setting points at that workspace by resource id (`logs.id`), not at a dummy workspace. The encrypted VM is opt-in: `-DeployEncryptedVm -SshPublicKeyPath`. Example: `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeployEncryptedVm -SshPublicKeyPath ~/.ssh/id_ed25519.pub`. Do not put a key in `up.bicepparam`. Never commit a real key.
 
-When `-DeployEncryptedVm` is set, the lab deploys Linux `Standard_B2s_v2` (8 GiB — ADE OS+data minimum is 8 GB; `Standard_B1s` at 1 GiB is not supported), Ubuntu 22.04 LTS gen2 (an ADE-supported image), no public IP, SSH-key auth, empty NSGs, a data disk, the Azure Disk Encryption for Linux extension (`VolumeType: All`), and auto-shutdown at 1900 Pacific Standard Time.
+When `-DeployEncryptedVm` is set, the lab deploys Linux `Standard_B2s_v2` (8 GiB — ADE OS+data minimum is 8 GB; `Standard_B1s` at 1 GiB is not supported), Ubuntu 22.04 LTS gen2 (an ADE-supported image), no public IP, SSH-key auth, empty NSGs, a data disk, a CustomScript that formats and mounts LUN 0 **before** ADE, the Azure Disk Encryption for Linux extension (`VolumeType: All`, `dependsOn` the CustomScript), and auto-shutdown at 1900 Pacific Standard Time.
+
+**Linux ADE and the empty data disk.** Learn requires every data disk that ADE will encrypt to already have a filesystem and an `/etc/fstab` entry that uses a persistent name (UUID) and `nofail`, then `mount -a` / `lsblk` to prove it is mounted. Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview> (Additional VM requirements). An empty attached disk has no filesystem until you partition and format it. Source: <https://learn.microsoft.com/azure/virtual-machines/linux/attach-disk-portal> (Prepare a new empty data disk). The lab CustomScript `format-lun0` does that for LUN 0 using the Azure Linux agent symlink `/dev/disk/azure/scsi1/lun0` (and `lun0-part1` after GPT). Source: <https://learn.microsoft.com/troubleshoot/azure/virtual-machines/linux/troubleshoot-device-names-problems> (Identify disk LUNs), which the ADE overview links as Troubleshoot Linux VM device name changes. ADE `EnableEncryption` waits on that extension (`dependsOn`). This run did not live-deploy; the Bicep compile, lint, and `dependsOn` are the offline check.
 
 **Cost class (East US, USD, Retail Prices API, queried 2026-12-01 03:37–03:39 UTC).** Month = 730 hours. Official pages: [Linux VMs](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/pricing/details/key-vault/).
 
@@ -48,9 +50,11 @@ Queries (all `currencyCode=USD`, `https://prices.azure.com/api/retail/prices?$fi
 
 | Combination | Per hour | Per 730 h month |
 |---|---|---|
-| Key Vault only (`deployEncryptedVm=false`) | ~$0 (operations pennies) | vault soft-delete residual |
-| B2s_v2 + two S4 disks + KV | ~$0.0874 | **~$63.8** |
+| Key Vault + Log Analytics (`deployEncryptedVm=false`) | ~$0 (KV ops pennies; Analytics Logs under the 5 GB/month grant) | vault soft-delete residual |
+| B2s_v2 + two S4 disks + KV + workspace | ~$0.0874 | **~$63.8** |
 | One 1-hour test session with the VM | **~$0.0874** + KV ops | — |
+
+Log Analytics: SPEC 10.7 (Azure Monitor / Log Analytics, East US) lists Analytics Logs ingestion **$2.30/GB** and **first 5 GB/month free** per billing account. Key Vault AuditEvent volume in this lab is well under that grant, so the workspace is **$0** for a typical session. Official page: [Azure Monitor](https://azure.microsoft.com/pricing/details/monitor/).
 
 One 1-hour session arithmetic: `$0.0832 + 2 × ($1.536 / 730) = $0.0832 + $0.004208… = $0.0874`. KV operations in a short lab are cents.
 
