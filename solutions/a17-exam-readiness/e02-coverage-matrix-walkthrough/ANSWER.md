@@ -11,7 +11,7 @@ none from the matrix itself. SPEC 5.3 maps create/manage users, groups, licences
 none from the matrix itself. SPEC 5.3 maps account create/redundancy/encryption/object replication to A06; firewalls and VNet rules to A10; SAS, stored access policies, and keys to A07; Files, Blob, AzCopy, Storage Explorer, tiers, snapshots, lifecycle, and versioning to A08.
 
 ## Compute
-none from the matrix itself. SPEC 5.3 maps ARM/Bicep interpret, modify, deploy, and export to A00–A02; VMs, disks, sizes, zones, scale sets, and move to A12; ACR/ACI/ACA and portal provision to A13; App Service plan, app, TLS, DNS, backup, networking, and slots to A14.
+none from the matrix itself. SPEC 5.3 maps ARM/Bicep interpret, modify, deploy, and export to A00–A02; VMs, encryption at host, disks, sizes, zones, scale sets, and move to A12; ACR/ACI/ACA and portal provision to A13; App Service plan, app, TLS, DNS, backup, networking, and slots to A14.
 
 ## Virtual networking
 none from the matrix itself. SPEC 5.3 maps VNets, peering, public IP, UDR, and connectivity to A09; NSG/ASG, effective rules, Bastion, service endpoints, and private endpoints to A10; DNS, load balancer, and load-balancing troubleshoot to A11; Network Watcher overlap with A15.
