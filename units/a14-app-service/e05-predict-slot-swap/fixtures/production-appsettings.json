@@ -1,0 +1,17 @@
+[
+  {
+    "name": "FEATURE_FLAG",
+    "slotSetting": false,
+    "value": "blue"
+  },
+  {
+    "name": "DB_HOST",
+    "slotSetting": true,
+    "value": "prod-sql"
+  },
+  {
+    "name": "SLOT_ROLE",
+    "slotSetting": true,
+    "value": "production"
+  }
+]
