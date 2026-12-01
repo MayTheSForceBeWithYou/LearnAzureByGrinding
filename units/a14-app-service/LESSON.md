@@ -49,12 +49,13 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
     serverFarmId: plan.id
     httpsOnly: true
     siteConfig: {
-      linuxFxVersion: 'NODE|20-lts'
       ftpsState: 'Disabled'
     }
   }
 }
 ```
+
+Set the Linux runtime stack with `siteConfig.linuxFxVersion` on the web app (value chosen in the exercises, not shown here). Learn's App Service Bicep quickstart shows the same property: <https://learn.microsoft.com/azure/app-service/provision-resource-bicep>.
 
 **Cost (SPEC 10.7 East US):** F1 **$0.00**. B1 Linux $0.017/h (~$0.03 for 2h), Windows $0.075/h (~$0.15); S1 Linux $0.095/h (~$0.19), Windows $0.10/h (~$0.20). Tear down apps **and** plans; an empty paid plan still bills. Cite also [App Service Linux pricing](https://azure.microsoft.com/pricing/details/app-service/linux/) and [Windows](https://azure.microsoft.com/pricing/details/app-service/windows/).
 
