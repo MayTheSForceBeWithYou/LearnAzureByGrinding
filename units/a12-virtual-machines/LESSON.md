@@ -77,7 +77,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2026-04-01' = {
         createOption: 'FromImage'
         diskSizeGB: 64
         managedDisk: {
-          storageAccountType: 'Standard_LRS'
+          storageAccountType: 'StandardSSD_LRS'
         }
       }
     }
@@ -109,7 +109,7 @@ resource shutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
 }
 ```
 
-**Cost (SPEC 10.7 East US — representative ADE configuration, which may differ from this example):** VM compute $0.0104/hour; managed disk about $1.536/month (~$0.0021/hour); Key Vault Standard $0.03 per 10,000 operations; Standard static PIP $0.005/hour. Est. **~$0.04** for a two-hour lab if everything is deleted. Leftover disk ~$1.54/month; leftover PIP ~$3.65/month. Disks and public IPs keep billing after compute stops until you delete them. Cite also [Linux VM pricing](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/pricing/details/key-vault/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/). `lab-down` after each `[LAB]`.
+**Cost (SPEC 10.7 East US):** Lab VMs bill for compute, managed disks, and any public IP while those resources exist. Disks and public IPs keep billing after compute stops until you delete them. Leftover disk and leftover PIP monthly rates are in SPEC 10.7. Key Vault Standard operations also meter when you use ADE. Tear down with `lab-down` after each `[LAB]`. Cite also [Linux VM pricing](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/pricing/details/key-vault/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/).
 
 ### Sizes and managed disks
 
@@ -127,7 +127,7 @@ Zone transfer quote: <https://learn.microsoft.com/azure/reliability/availability
 
 ### Azure Disk Encryption
 
-**ADE** encrypts OS/data volumes inside the guest (BitLocker on Windows, DM-Crypt on Linux) with keys in **Key Vault**. Windows FAQ: "There's no charge for encrypting VM disks with Azure Disk Encryption, but there are charges associated with the use of Azure Key Vault." Source: <https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq>. You still pay for the VM, managed disks, Key Vault Standard operations, and any public IP (SPEC 10.7). ADE is distinct from **server-side encryption** of managed disks at rest. Linux overview Important banner: "Until that date, you can continue to use Azure Disk Encryption without disruption." The same banner schedules ADE retirement for 15 September 2028. Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview>. New work prefers encryption at host; this unit still covers ADE because AZ-104 names it. Optional costly `[LAB]` ships `up.bicep` / `lab-up` / `lab-down`.
+**ADE** encrypts OS/data volumes inside the guest (BitLocker on Windows, DM-Crypt on Linux) with keys in **Key Vault**. Windows FAQ: "There's no charge for encrypting VM disks with Azure Disk Encryption, but there are charges associated with the use of Azure Key Vault." Source: <https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq>. You still pay for the VM, managed disks, Key Vault Standard operations, and any public IP (SPEC 10.7). ADE is distinct from **server-side encryption** of managed disks at rest. Linux ADE also has a memory floor. Learn: "Azure Disk Encryption isn't available on Basic, A-series VMs,v6 series VMs, v7 series VMs, or newer, or on virtual machines that don't meet these minimum memory requirements:" and the Memory requirements table lists **2 GB** for "Linux VMs when only encrypting data volumes" and **8 GB** for "Linux VMs when encrypting both data and OS volumes, and where the root (/) file system usage is 4 GB or less." Source: <https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview>. Size ADE labs from that table—not from the smallest B-series compute rate. Optional costly `[LAB]` ships `up.bicep` / `lab-up` / `lab-down`.
 
 ### Move a VM (portal / CLI only)
 
@@ -191,7 +191,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - Every lab VM uses B-series, auto-shutdown, and same-day `lab-down`; no VPN, Firewall, or D-series padding.
 - Guest shutdown still bills compute; deallocate releases the host lease, while disks and PIPs can keep billing until deleted.
 - Zones pin hardware to a datacenter; sets spread fault domains; scale sets manage many identical VMs.
-- ADE is free as a feature (Key Vault and compute still bill); Learn schedules ADE retirement for 15 September 2028.
+- ADE is free as a feature (Key Vault and compute still bill); meet Learn's Linux ADE memory table before encrypting.
 - RG/subscription moves are portal/CLI Resource Manager operations; region moves are a different toolpath.
 
 ## Exercises
