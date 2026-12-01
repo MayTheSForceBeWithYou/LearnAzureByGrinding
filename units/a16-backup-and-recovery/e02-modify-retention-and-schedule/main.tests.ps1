@@ -15,6 +15,18 @@ Describe 'a16-e02-modify-retention-and-schedule' {
         Test-ExpectProperties -Template $template -Expect $manifest.ExpectProperties | Should -BeNullOrEmpty
     }
 
+    It 'sets schedule and retention times to 2025-01-01T02:00:00Z' {
+        $pol = @(Get-TemplateResources -Template $template -Type 'Microsoft.RecoveryServices/vaults/backupPolicies')
+        $pol.Count | Should -Be 1
+        # ARM JSON deserializes ISO schedule times as DateTime; compare via ConvertTo-Json.
+        $runAt = Get-PropertyValue -Object $pol[0].Resource -Path 'properties.schedulePolicy.scheduleRunTimes[0]'
+        $keepAt = Get-PropertyValue -Object $pol[0].Resource -Path 'properties.retentionPolicy.dailySchedule.retentionTimes[0]'
+        $runAt.Found | Should -BeTrue
+        $keepAt.Found | Should -BeTrue
+        (ConvertTo-Json $runAt.Value -Compress) | Should -Match '2025-01-01T02:00:00Z'
+        (ConvertTo-Json $keepAt.Value -Compress) | Should -Match '2025-01-01T02:00:00Z'
+    }
+
     It 'keeps AzureIaasVM V1 Daily UTC with matching schedule and retention times, instant 2' {
         $rsv = @(Get-TemplateResources -Template $template -Type 'Microsoft.RecoveryServices/vaults')
         $rsv.Count | Should -Be 1

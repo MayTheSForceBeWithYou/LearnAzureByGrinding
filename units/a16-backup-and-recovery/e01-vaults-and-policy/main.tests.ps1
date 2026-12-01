@@ -40,11 +40,16 @@ Describe 'a16-e01-vaults-and-policy' {
             @{ ResourceType = 'Microsoft.RecoveryServices/vaults/backupPolicies'; Path = 'properties.backupManagementType'; Value = 'AzureIaasVM' }
             @{ ResourceType = 'Microsoft.RecoveryServices/vaults/backupPolicies'; Path = 'properties.policyType'; Value = 'V1' }
             @{ ResourceType = 'Microsoft.RecoveryServices/vaults/backupPolicies'; Path = 'properties.schedulePolicy.scheduleRunFrequency'; Value = 'Daily' }
-            @{ ResourceType = 'Microsoft.RecoveryServices/vaults/backupPolicies'; Path = 'properties.schedulePolicy.scheduleRunTimes[0]'; Value = '2025-01-01T02:00:00Z' }
-            @{ ResourceType = 'Microsoft.RecoveryServices/vaults/backupPolicies'; Path = 'properties.retentionPolicy.dailySchedule.retentionTimes[0]'; Value = '2025-01-01T02:00:00Z' }
             @{ ResourceType = 'Microsoft.RecoveryServices/vaults/backupPolicies'; Path = 'properties.retentionPolicy.dailySchedule.retentionDuration.count'; Value = 30 }
             @{ ResourceType = 'Microsoft.RecoveryServices/vaults/backupPolicies'; Path = 'properties.instantRpRetentionRangeInDays'; Value = 2 }
         ) | Should -BeNullOrEmpty
+        # ARM JSON deserializes ISO schedule times as DateTime; compare via ConvertTo-Json.
+        $runAt = Get-PropertyValue -Object $pol[0].Resource -Path 'properties.schedulePolicy.scheduleRunTimes[0]'
+        $keepAt = Get-PropertyValue -Object $pol[0].Resource -Path 'properties.retentionPolicy.dailySchedule.retentionTimes[0]'
+        $runAt.Found | Should -BeTrue
+        $keepAt.Found | Should -BeTrue
+        (ConvertTo-Json $runAt.Value -Compress) | Should -Match '2025-01-01T02:00:00Z'
+        (ConvertTo-Json $keepAt.Value -Compress) | Should -Match '2025-01-01T02:00:00Z'
 
         $tagParam = $template.parameters.tags
         $tagParam | Should -Not -BeNullOrEmpty
