@@ -39,7 +39,7 @@ resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
 
 ### Azure Container Instances
 
-ACI runs containers without a cluster. "Azure Container Instances offers the fastest and simplest way to run Linux or Windows containers in Azure, without having to manage any virtual machines and without having to adopt a higher-level service." Source: <https://learn.microsoft.com/azure/container-instances/container-instances-overview>. You set exact CPU and memory; "You pay based on what you need and get billed by the second." Public FQDN form is `customlabel.<region>.azurecontainer.io`. Restart policy (for example `Always` or `Never`) controls whether the platform restarts exited containers. Exposed ports must match what the process listens on.
+ACI runs containers without a cluster. "Azure Container Instances offers the fastest and simplest way to run Linux or Windows containers in Azure, without having to manage any virtual machines and without having to adopt a higher-level service." Source: <https://learn.microsoft.com/azure/container-instances/container-instances-overview>. You set exact CPU and memory; "You pay based on what you need and get billed by the second, so you can fine-tune your spending based on actual need." Source: <https://learn.microsoft.com/azure/container-instances/container-instances-overview>. Public FQDN form is `customlabel.<region>.azurecontainer.io`. You declare ports and a restart policy (`Always` or `Never` in examples here) on the container group.
 
 ```bicep
 param location string = resourceGroup().location
@@ -89,11 +89,11 @@ resource aci 'Microsoft.ContainerInstance/containerGroups@2023-05-01' = {
 }
 ```
 
-**Cost (SPEC 10.7 East US):** $0.0405/vCPU-hour + $0.00445/GB-hour. About **~$0.09** for two hours at the table's 1 vCPU + 1.5 GB representative size; bill only while the group exists. No charge after delete.
+**Cost (SPEC 10.7 East US):** $0.0405/vCPU-hour + $0.00445/GB-hour. Est. **~$0.09** for a two-hour lab at the table's representative ACI size. Bill only while the group exists; no charge after delete. Cite also [Container Instances pricing](https://azure.microsoft.com/pricing/details/container-instances/).
 
 ### Azure Container Apps
 
-Container Apps is a serverless container platform with environments, apps, revisions, and KEDA-based scale rules. "Azure Container Apps is a serverless platform for running containerized applications without managing the underlying infrastructure." Source: <https://learn.microsoft.com/azure/container-apps/overview>. Most apps can scale to zero except CPU/memory-only rules. Scale docs: "As a container app revision scales out, the platform creates new instances of the revision on demand. These instances are known as replicas." And: "To support this scaling behavior, Azure Container Apps uses KEDA (Kubernetes Event-driven Autoscaling)." Source: <https://learn.microsoft.com/azure/container-apps/scale-app>. Set `minReplicas` / `maxReplicas` per revision.
+Container Apps is a serverless container platform with environments, apps, revisions, and KEDA-based scale rules. "Azure Container Apps is a serverless platform for running containerized applications without managing the underlying infrastructure." Source: <https://learn.microsoft.com/azure/container-apps/overview>. Overview feature list: "Autoscale your apps based on any KEDA-supported scale trigger. Most applications can scale to zero." Scale docs: "As a container app revision scales out, the platform creates new instances of the revision on demand. These instances are known as replicas." And: "To support this scaling behavior, Azure Container Apps uses KEDA (Kubernetes Event-driven Autoscaling)." Source: <https://learn.microsoft.com/azure/container-apps/scale-app>. Set `minReplicas` / `maxReplicas` per revision; which rule kinds allow zero is on that scale page (and its footnotes).
 
 ```bicep
 param location string = resourceGroup().location
@@ -144,17 +144,19 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
 }
 ```
 
-**Cost (SPEC 10.7):** Consumption active vCPU ~$0.0864/hour, memory ~$0.0108/GiB-hour, requests $0.40/million. Monthly free grant: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests. Scale-to-zero is $0. A short lab inside the grant is **typically $0**; beyond the grant, ~$0.18 for two hours at 1 vCPU + 0.5 GiB active. Prefer Consumption inside the grant; tear environments down when finished.
+**Cost (SPEC 10.7):** Consumption active vCPU ~$0.0864/hour, memory ~$0.0108/GiB-hour, requests $0.40/million. Monthly free grant: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests. Scale-to-zero is $0. A short lab inside the grant is **typically $0**; beyond the grant, SPEC estimates **~$0.18** for a two-hour active run at the table's Consumption example size. Prefer Consumption inside the grant; tear environments down when finished. Cite also [Container Apps pricing](https://azure.microsoft.com/pricing/details/container-apps/).
 
 ### Portal path and sizing/scaling
 
 The exam sub-heading says provision and manage containers **in the Azure portal**. Bicep still declares the same resource types so you see both. In the portal you create ACR, then an ACI group (CPU/memory/port/restart), then a Container Apps environment and app (replica limits and HTTP scale rules). Scaling ACI means changing CPU/memory or redeploying the group; scaling Container Apps means changing min/max replicas and KEDA rules. Do not claim retirement or removal of a container service without a cited Learn or pricing source.
 
-## Worked example: ACI port mismatch
+## Worked example: ACR SKU when you need geo-replication or private endpoints
 
-You deploy `lagb-aci-batch` with the container listening on TCP 9090 inside the image, but the group's `ipAddress.ports` list only publishes 443. External probes to 443 reach nothing useful; probes to 9090 never hit a published port.
+You need one registry name that serves images from more than one Azure region, or you must restrict data-plane access with private endpoints. You open the portal on an existing **Basic** registry and look for geo-replication and private link.
 
-**The plausible wrong reading.** You might expect ACI to publish every port the process opens. It does not. Only ports listed on the container group (and matching container port entries) are reachable. Align listen port, container `ports`, and group `ipAddress.ports`.
+Learn's Premium description: "Premium adds features such as geo-replication for high availability through managing a single registry across multiple regions, private link with private endpoints to restrict access to the registry, and higher API concurrency and bandwidth throughput for large-scale concurrent deployments." Source: <https://learn.microsoft.com/azure/container-registry/container-registry-skus>. The SKU feature table lists **Private link with private endpoints** and **Geo-replication** as **N/A** for Basic and Standard, **Supported** for Premium only. Same page. You change the registry SKU to Premium (or create Premium from the start) before those features appear.
+
+**The plausible wrong reading.** You might expect Basic to be enough and that you can "add geo-replication later" without leaving Basic. Geo-replication and private endpoints are Premium features; staying on Basic never unlocks them.
 
 ## Distinctions worth keeping straight
 
@@ -163,7 +165,7 @@ You deploy `lagb-aci-batch` with the container listening on TCP 9090 inside the 
 | ACR vs ACI vs Container Apps | Registry stores images. ACI runs a group. Container Apps runs revisions with KEDA scale in an environment. |
 | ACI restart vs Container Apps replicas | Restart policy restarts exited containers in one group. Replica min/max adds or removes instances. |
 | Daily ACR vs per-second ACI | ACR Basic bills a daily registry unit while it exists. ACI bills CPU/memory only while the group exists. |
-| Scale-to-zero vs always-on | Container Apps can set minReplicas 0 (HTTP/event rules). CPU/memory-only rules cannot scale to zero. |
+| Scale-to-zero vs always-on | Container Apps replica limits and KEDA rules decide scale-in; Consumption scale-to-zero is $0 (SPEC 10.7). Read the scale-app page for which rule kinds allow zero. |
 | Portal vs Bicep | Same ARM resources; portal is the exam-named path; Bicep is how this course pins structure. |
 
 ## Official docs
@@ -183,25 +185,25 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 1. **Does deleting an ACR Basic registry at 23:00 the same day it was created avoid the daily meter entirely?**
 2. **After an ACI container group is deleted, do CPU and memory meters keep accruing?**
-3. **Can a Container Apps revision that scales only on CPU load use minReplicas 0?**
+3. **Must you adopt AKS (or another orchestrator) before ACI will run a Linux container?**
 4. **Which product stores images for later pull: ACR, ACI, or Container Apps?**
-5. **Is geo-replication available on ACR Basic?**
+5. **Does Container Apps Consumption bill while a revision is at zero replicas (scale-to-zero)?**
 
 <details>
 <summary>Answers</summary>
 
 1. No. SPEC 10.7: daily meter—same-calendar-day create-and-delete is still about one day (~$0.17).
 2. No. ACI bills per second while the group exists; once gone, that meter stops.
-3. No. Overview footnote: apps that scale on CPU or memory load can't scale to zero.
+3. No. ACI runs containers without managing VMs and without adopting a higher-level service (Learn overview).
 4. ACR. ACI and Container Apps run containers; they are not the registry product.
-5. No. SKU table: geo-replication is Premium only.
+5. No. SPEC 10.7: scale-to-zero is $0 on Consumption.
 
 </details>
 
 ## Takeaways
 
 - ACR Basic is a daily bill; tear it down the same day you finish the lab.
-- ACI sizes CPU/memory exactly and bills per second; published ports must match the process.
+- ACI sizes CPU/memory exactly and bills per second while the group exists.
 - Container Apps scales with KEDA replicas inside an environment; prefer Consumption inside the monthly free grant.
 - Portal and Bicep describe the same resources; the exam names the portal path.
 - Never leave an ACR, ACI group, or Container Apps environment running overnight after a short lab.

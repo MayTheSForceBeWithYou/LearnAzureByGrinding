@@ -109,11 +109,11 @@ resource shutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
 }
 ```
 
-**Cost (SPEC 10.7 East US):** representative ADE lab path uses Linux B1s $0.0104/hour, S4 disk ~$1.536/month, Key Vault ops, Standard PIP $0.005/hour. A short run that deletes everything is about **~$0.04** for two hours. Leftover disk ~$1.54/month; leftover PIP ~$3.65/month. **Disks and public IPs keep billing after the VM is deallocated** until you delete them. `lab-down` after each `[LAB]`.
+**Cost (SPEC 10.7 East US ADE lab row):** Linux VM compute $0.0104/hour; managed disk about $1.536/month (~$0.0021/hour); Key Vault Standard $0.03 per 10,000 operations; Standard static PIP $0.005/hour. Est. **~$0.04** for a two-hour lab if everything is deleted. Leftover disk ~$1.54/month; leftover PIP ~$3.65/month. Disks and public IPs keep billing after compute stops until you delete them. Cite also [Linux VM pricing](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/pricing/details/key-vault/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/). `lab-down` after each `[LAB]`.
 
 ### Sizes and managed disks
 
-`hardwareProfile.vmSize` is the SKU. Changing size can require a deallocate. Managed disks are the durable volumes: "With managed disks, you only have to specify the disk type and the disk size, then provision the disk." Source: <https://learn.microsoft.com/azure/virtual-machines/managed-disks-overview>. Roles: **OS disk** (boot), **data disk** (app data; attach by LUN), **temporary disk** (ephemeral; not a managed disk). Zonal VMs need zone-redundant or zone-pinned disks that match the VM's zone; a regional disk does not attach to a zone-pinned VM.
+`hardwareProfile.vmSize` is the SKU. Changing size can require a deallocate. Managed disks are the durable volumes: "With managed disks, you only have to specify the disk type and the disk size, then provision the disk." Source: <https://learn.microsoft.com/azure/virtual-machines/managed-disks-overview>. Roles: **OS disk** (boot), **data disk** (app data; attach by LUN), **temporary disk** (ephemeral; not a managed disk). When you pin a VM to an availability zone, choose disk redundancy and zone settings that match that placement choice.
 
 ### Availability zones vs availability sets vs scale sets
 
@@ -133,17 +133,19 @@ Sources: <https://learn.microsoft.com/azure/virtual-machines/availability>. Zone
 
 Moving a VM to another **resource group or subscription** uses Resource Manager move (portal, CLI, PowerShell, REST). "Moving a resource only changes its associated resource group and doesn't alter the physical region of the resource." Source: <https://learn.microsoft.com/azure/azure-resource-manager/management/move-resource-group-and-subscription>. Cross-subscription moves need the same Entra tenant. Cross-**region** moves use Azure Resource Mover (or rebuild), not a simple `az resource move`. During RG/subscription move, source and destination groups lock; the VM keeps running.
 
-## Worked example: Zone-pinned disk on a regional VM
+## Worked example: Stopped from the OS vs deallocated
 
-You declare `lagb-vm-batch` without `zones`, then create a data disk with `zones: ['1']` and attach it. Attach fails at deploy or runtime because the VM is regional and the disk is zonal.
+You finish a lab on `lagb-vm-batch` and shut the guest down with `shutdown` inside Linux (or call Power Off). The portal shows **Stopped** (also called Stopped (Allocated) / PoweredOff). Compute still bills. Learn's power-state table: for **Stopped**, "The virtual machine is allocated on a host but not running. Also called PoweredOff state or Stopped (Allocated). This state can be result of invoking the `PowerOff` API operation or invoking shutdown from within the guest OS." Billing column: **Billed**. Source: <https://learn.microsoft.com/azure/virtual-machines/states-billing>.
 
-**The plausible wrong reading.** You might expect any managed disk in the same region to attach to any VM in that region. Zone affinity is stricter: a zonal disk belongs to one zone; a regional VM has no zone identity to match. Pin both VM and disk to the same zone, or keep both regional (with a redundancy SKU that supports the topology you need).
+You then **deallocate** from the portal or `az vm deallocate`. Power state **Deallocated**: "The virtual machine has released the lease on the underlying hardware." Billing: **Not billed*** for instance usage, with the footnote "* Some Azure resources, such as Disks and Networking continue to incur charges." Same page. Auto-shutdown schedules deallocate-style stop so compute stops; disks and any public IP still meter until deleted (SPEC 10.7).
+
+**The plausible wrong reading.** You might expect any stopped VM to stop billing. Guest shutdown alone leaves the VM allocated on a host, so compute keeps billing until the VM is deallocated.
 
 ## Distinctions worth keeping straight
 
 | Confusion | What separates them |
 |-----------|---------------------|
-| Deallocate vs delete | Deallocate stops compute billing; disks and PIPs still bill until deleted. |
+| Stopped vs deallocated | Guest shutdown / PowerOff keeps the host lease and bills compute. Deallocate releases the lease; disks and networking can still bill. |
 | ADE vs SSE | ADE encrypts inside the guest with Key Vault secrets; SSE encrypts at the storage layer (platform- or customer-managed key). |
 | Zone vs set | Zone is a separate datacenter. Set is fault/update domains in one datacenter. |
 | RG move vs region move | RG/subscription move changes the resource ID path only. Region change needs Resource Mover or rebuild. |
@@ -160,31 +162,32 @@ These are reference, not the reading. The lesson is the reading; the links are w
 - [ADE for Windows FAQ](https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq)
 - [ADE for Linux overview](https://learn.microsoft.com/azure/virtual-machines/linux/disk-encryption-overview)
 - [Move resources](https://learn.microsoft.com/azure/azure-resource-manager/management/move-resource-group-and-subscription)
+- [States and billing status](https://learn.microsoft.com/azure/virtual-machines/states-billing)
 - [Move VMs across regions](https://learn.microsoft.com/azure/resource-mover/tutorial-move-region-virtual-machines)
 
 ## Check yourself
 
-1. **A lab VM is deallocated but its Standard public IP remains. Does the PIP meter stop?**
+1. **You shut down a Linux VM from inside the guest OS only. Does Azure stop charging for compute?**
 2. **Is ADE itself billed as a compute add-on, or do you pay only for related resources?**
 3. **Does an availability set resource incur an hourly platform fee with zero VMs in it?**
 4. **Can you change Uniform orchestration to Flexible after the scale set exists?**
-5. **Does `az resource move` relocate a VM to another Azure region?**
+5. **A VM is deallocated but its Standard public IP resource remains. Does the PIP meter stop?**
 
 <details>
 <summary>Answers</summary>
 
-1. No. SPEC 10.7: Standard PIP bills until the IP resource is deleted, even if the VM is stopped.
+1. No. Guest shutdown yields Stopped (Allocated), which Learn bills for instance usage until you deallocate.
 2. ADE feature is free per Learn FAQ; you pay Key Vault, VM, disks, and any PIP.
 3. No. Learn: no cost for the availability set itself—only for VM instances.
 4. No. Orchestration mode is set at create and cannot be changed later.
-5. No. Resource Manager move changes RG/subscription only; region moves use Resource Mover or rebuild.
+5. No. SPEC 10.7: Standard PIP bills until the IP resource is deleted; Learn's deallocate footnote also keeps networking charges in play.
 
 </details>
 
 ## Takeaways
 
 - Every lab VM uses B-series, auto-shutdown, and same-day `lab-down`; no VPN, Firewall, or D-series padding.
-- Managed disks and PIPs outlive a deallocated VM on the bill until deleted.
+- Guest shutdown still bills compute; deallocate releases the host lease, while disks and PIPs can keep billing until deleted.
 - Zones pin hardware to a datacenter; sets spread fault domains; scale sets manage many identical VMs.
 - ADE is free as a feature (Key Vault and compute still bill); Learn schedules ADE retirement for 15 September 2028.
 - RG/subscription moves are portal/CLI Resource Manager operations; region moves are a different toolpath.

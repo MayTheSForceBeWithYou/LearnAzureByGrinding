@@ -59,7 +59,7 @@ resource site 'Microsoft.Web/sites@2023-12-01' = {
 
 ### Certificates, TLS, and custom DNS
 
-Custom domain mapping requires a paid tier: "The web app's App Service plan must be a paid tier, not the Free (F1) tier." Source: <https://learn.microsoft.com/azure/app-service/app-service-web-tutorial-custom-domain>. Managed certificates need Basic or higher: "The app's App Service plan must be in the Basic, Standard, Premium, or Isolated tier." Source: <https://learn.microsoft.com/azure/app-service/configure-ssl-certificate>. SNI TLS connections are free on the hosting-plan cost page. Hosting plans also note: "You aren't charged for using the App Service features that are available to you" including configuring custom domains and TLS, with separate charges for purchased App Service certificates and IP-based TLS.
+Custom domain mapping requires a paid tier: "The web app's App Service plan must be a paid tier, not the Free (F1) tier." Source: <https://learn.microsoft.com/azure/app-service/app-service-web-tutorial-custom-domain>. Managed certificates need Basic or higher: "The app's App Service plan must be in the Basic, Standard, Premium, or Isolated tier." Source: <https://learn.microsoft.com/azure/app-service/configure-ssl-certificate>. Hosting plans: "Server Name Indication (SNI) TLS connections are free." And: "You aren't charged for using the App Service features that are available to you." Exceptions listed there include purchased App Service certificates and IP-based TLS connections. Source: <https://learn.microsoft.com/azure/app-service/overview-hosting-plans>.
 
 **Live path (Nathan):** map a **subdomain of `skopekreep.com`**, never the root of that zone, so apex records stay undisturbed. The unit's live exercises use that delegated path; worked examples below use a different example name so exercise literals stay unspoiled.
 
@@ -71,15 +71,15 @@ Custom domain mapping requires a paid tier: "The web app's App Service plan must
 
 ### Deployment slots
 
-"This approach is available if you run in the Standard, Premium, or Isolated tier of an App Service plan. Deployment slots are live apps with their own host names." Source: <https://learn.microsoft.com/azure/app-service/deploy-staging-slots>. "There's no extra charge for using deployment slots." Slot-specific settings (for example connection strings marked sticky) stay with the slot across a swap; other settings ride with the content. Swap warms the source slot with target settings before flipping routing so the target stays online.
+"This approach is available if you run in the Standard, Premium, or Isolated tier of an App Service plan. Deployment slots are live apps with their own host names." Source: <https://learn.microsoft.com/azure/app-service/deploy-staging-slots>. "There's no extra charge for using deployment slots." Slot create, swap behavior, and which settings are slot-specific are exercise work; read that Learn page when you reach the slots labs.
 
-## Worked example: Slot swap sticky settings
+## Worked example: Empty paid plan still bills
 
-App `lagb-app-batchdemo` runs on S1 with a non-production slot named `preview`. App setting `SITE_ROLE` is sticky (slot-specific) and equals `canary` on `preview` and `live` on production. Setting `TOGGLE_X` is not sticky. You swap `preview` into production.
+You finish an optional B1 lab on `lagb-app-batchdemo`, delete the web app in the portal, and leave `lagb-asp-batch` (B1) in the resource group because "nothing is running on it." The next day's cost analysis still shows App Service plan compute.
 
-After the swap, production still shows `SITE_ROLE=live` (sticky stayed with the production slot), while `TOGGLE_X` now has whatever value rode in with the `preview` content. The `preview` slot holds the former production content.
+Learn: "Dedicated compute tiers (Basic, Standard, Premium, PremiumV2, PremiumV3, PremiumV4): The App Service plan defines the number of VM instances that the apps are scaled to, so each VM instance is charged." Source: <https://learn.microsoft.com/azure/app-service/overview-hosting-plans>. SPEC 10.7: an empty plan still bills; B1 Linux East US is $0.017/hour (~**$0.03** for two hours). Tear down apps **and** plans in `lab-down`.
 
-**The plausible wrong reading.** You might expect every app setting to follow the bits you just swapped. Sticky settings do not; they are pinned to the slot name. Mark only environment-specific secrets and URLs sticky; leave versioned feature toggles non-sticky if they should move with the code.
+**The plausible wrong reading.** You might expect deleting the app to stop the meter. The plan owns the dedicated VM instances; until you delete or scale the plan to Free, those instances keep billing.
 
 ## Distinctions worth keeping straight
 
@@ -87,10 +87,10 @@ After the swap, production still shows `SITE_ROLE=live` (sticky stayed with the 
 |-----------|---------------------|
 | F1 vs B1 vs S1 | F1: $0, no custom-domain TLS, no slots. B1: custom domain + managed cert. S1+: slots. |
 | Scale up vs scale out | Up changes SKU/size. Out changes instance count. Free/Shared cannot scale out. |
-| Empty plan vs deleted plan | Empty paid plan still bills compute. Delete the plan to stop the meter. |
-| Managed cert vs IP SSL | Managed cert uses SNI (Basic+). IP-based SSL needs Standard+ and a dedicated address. |
+| Empty plan vs deleted plan | Deleting apps leaves dedicated plan compute billing. Delete the plan (or move to F1) to stop that meter. |
+| Managed cert vs F1 | Managed certificates require Basic+ (configure-ssl-certificate quote). F1 cannot bind custom-domain managed certs. |
 | Live DNS vs undelegated zone | Live path resolves on the internet. Undelegated Azure DNS shows records in portal only until NS delegation. |
-| Sticky vs swapped settings | Sticky stays with the slot. Non-sticky rides with the swapped content. |
+| SNI vs purchased cert charges | "Server Name Indication (SNI) TLS connections are free." Purchased App Service certificates and IP-based TLS are the listed exceptions on the hosting-plans page. |
 
 ## Official docs
 
@@ -108,8 +108,8 @@ These are reference, not the reading. The lesson is the reading; the links are w
 ## Check yourself
 
 1. **Can an F1 app bind an App Service managed certificate to a custom domain?**
-2. **An S1 plan has no apps left in it. Does the plan still bill?**
-3. **Do deployment slots require S1 or higher?**
+2. **You delete every web app on a B1 plan but leave the plan. Does dedicated compute billing stop?**
+3. **Are SNI TLS connections billed hourly on App Service?**
 4. **You create an Azure DNS public zone but never change registrar NS records. Will the internet resolve your records?**
 5. **After you add one Allow access-restriction rule and leave unmatched as deny, can arbitrary internet clients still reach the app?**
 
@@ -117,8 +117,8 @@ These are reference, not the reading. The lesson is the reading; the links are w
 <summary>Answers</summary>
 
 1. No. Custom domains need a paid tier; managed certificates need Basic or higher. F1 is neither.
-2. Yes. Dedicated tiers bill the plan's VM instances; an empty plan still bills until deleted.
-3. Yes. Learn: slots require Standard, Premium, or Isolated.
+2. No. Each VM instance on a dedicated plan is charged while the plan exists (Learn hosting-plans); SPEC 10.7: empty plan still bills.
+3. No. Learn: "Server Name Indication (SNI) TLS connections are free."
 4. No. Without NS delegation, the zone exists in Azure but the public internet does not use it. DNS pricing FAQ: ownership/delegation is required to link into the global hierarchy.
 5. No. One or more rules imply deny-all at the end; clients outside the Allow CIDR get 403.
 
@@ -127,10 +127,10 @@ These are reference, not the reading. The lesson is the reading; the links are w
 ## Takeaways
 
 - F1 is free and limited; B1 unlocks custom-domain managed certs; S1 unlocks slots—and paid plans bill while they exist.
+- Deleting an app does not stop a dedicated plan meter; delete the plan too.
 - Live custom DNS for this course is a subdomain of `skopekreep.com`; the no-domain path uses `*.azurewebsites.net` plus optional undelegated Azure DNS practice.
 - Azure DNS does not sell domains; undelegated zones are portal-visible only until NS delegation.
 - Access restrictions are priority lists with an implicit deny when any rule exists.
-- Slot swaps move content and non-sticky settings; sticky settings stay with the slot.
 
 ## Exercises
 
