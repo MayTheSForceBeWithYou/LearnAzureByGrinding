@@ -22,7 +22,7 @@ ACR is a private Docker/OCI registry. Learn: "Create and maintain Azure containe
 ```bicep
 param location string = resourceGroup().location
 
-resource acr 'Microsoft.ContainerRegistry/registries@2026-11-01' = {
+resource acr 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
   name: 'lagbacrbatchdemo'
   location: location
   sku: {
@@ -34,7 +34,7 @@ resource acr 'Microsoft.ContainerRegistry/registries@2026-11-01' = {
 }
 ```
 
-API version from the current [ACR registries Bicep reference](https://learn.microsoft.com/azure/templates/microsoft.containerregistry/registries) (newest stable listed there: `2026-11-01`). Labs still prefer ACR **Basic** for cost (SPEC 10.7); this snippet uses Standard so it is not a copy of the Basic lab shape.
+API version from the current [ACR registries Bicep reference](https://learn.microsoft.com/azure/templates/microsoft.containerregistry/registries) (an API version listed on the current Learn reference: `2025-11-01`). Labs still prefer ACR **Basic** for cost (SPEC 10.7); this snippet uses Standard so it is not a copy of the Basic lab shape.
 
 **Cost (SPEC 10.7):** ACR Basic is about **$0.1666/day** (~$5/month) plus extra storage beyond the included 10 GB. The meter is daily—create and delete on the same calendar day is still about one day (~**$0.17**). Tear the registry down the same day. Cite also [Container Registry pricing](https://azure.microsoft.com/pricing/details/container-registry/).
 
@@ -90,7 +90,7 @@ resource aci 'Microsoft.ContainerInstance/containerGroups@2026-07-01' = {
 }
 ```
 
-API version from the current [ACI containerGroups Bicep reference](https://learn.microsoft.com/azure/templates/microsoft.containerinstance/containergroups) (newest stable listed there: `2026-07-01`).
+API version from the current [ACI containerGroups Bicep reference](https://learn.microsoft.com/azure/templates/microsoft.containerinstance/containergroups) (an API version listed on the current Learn reference: `2026-07-01`).
 
 **Cost (SPEC 10.7 East US):** $0.0405/vCPU-hour + $0.00445/GB-hour. Est. **~$0.09** for a two-hour lab at the table's representative ACI size. Bill only while the group exists; no charge after delete. Cite also [Container Instances pricing](https://azure.microsoft.com/pricing/details/container-instances/).
 
@@ -147,7 +147,7 @@ resource app 'Microsoft.App/containerApps@2026-07-01' = {
 }
 ```
 
-API versions from the current [Container Apps](https://learn.microsoft.com/azure/templates/microsoft.app/containerapps) and [managedEnvironments](https://learn.microsoft.com/azure/templates/microsoft.app/managedenvironments) Bicep references (newest stable listed there: `2026-07-01`).
+API versions from the current [Container Apps](https://learn.microsoft.com/azure/templates/microsoft.app/containerapps) and [managedEnvironments](https://learn.microsoft.com/azure/templates/microsoft.app/managedenvironments) Bicep references (an API version listed on the current Learn reference: `2026-07-01`).
 
 **Cost (SPEC 10.7):** Consumption active vCPU ~$0.0864/hour, memory ~$0.0108/GiB-hour, requests $0.40/million. Monthly free grant: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests. Scale-to-zero is $0. A short lab inside the grant is **typically $0**; beyond the grant, SPEC estimates **~$0.18** for a two-hour active run at the table's Consumption example size. Prefer Consumption inside the grant; tear environments down when finished. Cite also [Container Apps pricing](https://azure.microsoft.com/pricing/details/container-apps/).
 
