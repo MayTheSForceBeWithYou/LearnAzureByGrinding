@@ -4,6 +4,8 @@
 
 Read `main.bicep` and the **constructed** fixtures. Predict which VMs survive a single-zone outage, and which VMs share a fault domain. Do not change `main.bicep`. Do not call Azure.
 
+This exercise is `[PREDICT]` only. There is no `[LAB]`, no `up.bicep`, and these neighbour VMs are **never deployed live**. SPEC 10 requires auto-shutdown on every lab VM; it is omitted here because this file is an offline placement fixture, not a lab.
+
 Availability zones are physically separate datacenters in a region. A VM deployed to a zone is down if that zone is lost; replicas in other zones keep running. Source: <https://learn.microsoft.com/azure/virtual-machines/availability#availability-zones>.
 
 An availability set spreads member VMs across fault domains (shared power and network switch) and update domains. Each set can have up to 3 fault domains and 20 update domains; those counts cannot change after create. Source: <https://learn.microsoft.com/azure/virtual-machines/availability-set-overview>.

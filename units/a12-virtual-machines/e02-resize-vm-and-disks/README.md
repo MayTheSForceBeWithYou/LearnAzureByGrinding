@@ -4,7 +4,7 @@
 
 The starter already deploys `vm-a12e02-*` with data disk `disk-a12e02-data`. Resize the VM to **Standard_B2s** and change the data disk from Standard HDD 32 GB (`Standard_LRS`) to Standard SSD 128 GB (`StandardSSD_LRS`). Keep the VM and disk in the **same** availability zone.
 
-> **This starter is supposed to fail its tests, on purpose.** A Bicep or ARM starter is valid and it compiles. A CLI/PowerShell drill starter is valid PowerShell and it parses. The resources, property changes, or commands you must write are not there yet, so the tests fail. There are no placeholder resources, and nothing to uncomment or delete to make the tests pass.
+> **This starter is supposed to fail its tests, on purpose.** This is a `[MODIFY]`. The template already has `vm-a12e02-*` and `disk-a12e02-data`; they compile. The VM size and disk SKU/size are still the starter values, so the tests fail until you make the stated change. Nothing to uncomment or delete.
 
 ## Constraints
 

@@ -16,9 +16,6 @@ param sshPublicKey string = ''
 @description('Admin username for the encrypted VM.')
 param adminUsername string = 'azureuser'
 
-@description('Log Analytics workspace resource id for Key Vault AuditEvent logs (Security L1 Azure.KeyVault.Logs).')
-param logAnalyticsWorkspaceId string = '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/lagbexample'
-
 var vnetName = 'vnet-a12e07-app'
 var nsgSubnetName = 'lagb-nsg-e07-subnet'
 var nsgNicName = 'lagb-nsg-e07-nic'
@@ -27,6 +24,25 @@ var nicName = 'nic-a12e07'
 var diskName = 'disk-a12e07-data'
 var workloadSubnetName = 'workload'
 var kvName = 'kva12e07${uniqueString(resourceGroup().id)}'
+var logsWorkspaceName = 'lagb-a12e07-logs'
+
+// Format LUN 0 and write /etc/fstab before ADE. Linux ADE requires data disks listed in
+// fstab with UUID + nofail (Learn disk-encryption-overview Additional VM requirements).
+// Empty attached disks have no filesystem until partitioned (Learn attach-disk-portal).
+// /dev/disk/azure/scsi1/lun0 is the Azure Linux agent LUN symlink (Learn troubleshoot-device-names-problems).
+var formatLun0Command = 'bash -lc "set -eux; DISK=/dev/disk/azure/scsi1/lun0; PART=/dev/disk/azure/scsi1/lun0-part1; i=0; while [ ! -e $DISK ] && [ $i -lt 30 ]; do sleep 2; i=$((i+1)); done; test -e $DISK; if [ ! -e $PART ]; then parted $DISK --script mklabel gpt mkpart primary ext4 0% 100%; partprobe $DISK; j=0; while [ ! -e $PART ] && [ $j -lt 15 ]; do sleep 2; j=$((j+1)); done; fi; test -e $PART; blkid -s TYPE -o value $PART | grep -q . || mkfs.ext4 -F $PART; mkdir -p /data0; UUID=$(blkid -s UUID -o value $PART); grep -q $UUID /etc/fstab || echo UUID=$UUID /data0 ext4 defaults,nofail 0 0 >> /etc/fstab; mount -a; lsblk"'
+
+resource logs 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
+  name: logsWorkspaceName
+  location: location
+  tags: tags
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: 30
+  }
+}
 
 resource kv 'Microsoft.KeyVault/vaults@2023-07-01' = {
   name: kvName
@@ -50,7 +66,7 @@ resource kvLogs 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   name: 'audit'
   scope: kv
   properties: {
-    workspaceId: logAnalyticsWorkspaceId
+    workspaceId: logs.id
     logs: [
       {
         category: 'AuditEvent'
@@ -191,11 +207,30 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-03-01' = if (deployEncrypted
   }
 }
 
+resource formatLun0 'Microsoft.Compute/virtualMachines/extensions@2024-03-01' = if (deployEncryptedVm) {
+  parent: vm
+  name: 'format-lun0'
+  location: location
+  tags: tags
+  properties: {
+    publisher: 'Microsoft.Azure.Extensions'
+    type: 'CustomScript'
+    typeHandlerVersion: '2.1'
+    autoUpgradeMinorVersion: true
+    settings: {
+      commandToExecute: formatLun0Command
+    }
+  }
+}
+
 resource ade 'Microsoft.Compute/virtualMachines/extensions@2024-03-01' = if (deployEncryptedVm) {
   parent: vm
   name: 'AzureDiskEncryptionForLinux'
   location: location
   tags: tags
+  dependsOn: [
+    formatLun0
+  ]
   properties: {
     publisher: 'Microsoft.Azure.Security'
     type: 'AzureDiskEncryptionForLinux'
