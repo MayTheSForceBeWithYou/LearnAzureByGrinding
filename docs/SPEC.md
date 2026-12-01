@@ -1962,6 +1962,16 @@ The short list is in the 0.3 changelog.
 
 ## 14. Changelog
 
+- 0.3.6 (30 November 2026): A13 solutions adopted (ACR Basic, ACI, Container Apps
+  Consumption). Six exercises and two drills. Container Apps carry
+  `identity.type: SystemAssigned` because `Azure.ContainerApp.ManagedIdentity` is
+  Security L1 in the pinned module (`PSRule.Rules.Azure` 1.47.0). ACR Basic uses
+  `publicNetworkAccess: Enabled`; `Azure.ACR.Firewall` is Premium-only
+  (`Azure.ACR.IsPremiumSKU`) and is not in L1. Optional labs: same-day ACR
+  teardown (daily registry-unit meter), ACI billed per second, Container Apps
+  Consumption inside the monthly free grant. East US Retail Prices (re-checked
+  1 December 2026) match the section 10.7 table.
+
 - 0.3.5 (30 November 2026): A14 solutions adopted (7 exercises, 2 drills) so
   verify-all is green. Linux runtime default stays `NODE|24-lts` (currently
   supported: Learn Bicep quickstart still defaults `node|24-lts`, fetched
