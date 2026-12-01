@@ -1,0 +1,12 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a12e05/providers/Microsoft.Compute/availabilitySets/avail-a12e05",
+  "location": "eastus",
+  "name": "avail-a12e05",
+  "type": "Microsoft.Compute/availabilitySets",
+  "sku": { "name": "Aligned" },
+  "properties": {
+    "platformFaultDomainCount": 2,
+    "platformUpdateDomainCount": 5,
+    "virtualMachines": []
+  }
+}
