@@ -77,7 +77,7 @@ There is one hint: compose this from patterns you already wrote in A06–A08 (st
 
 ## Exercise
 
-Fixed exercise slug from Jack (will not change). Starter is not on `main` yet.
+The exercise folder is `e01-three-tier-app`. The starter ships in that folder under this capstone.
 
 | # | Folder | Tag | Size | What |
 |---|--------|-----|------|------|

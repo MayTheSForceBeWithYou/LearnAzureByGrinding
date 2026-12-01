@@ -22,7 +22,7 @@ After this unit you can:
 
 AZ-104 asks for both vault types. A **Recovery Services vault** "is a storage entity in Azure that houses data. The data is typically copies of data or configuration information for virtual machines (VMs), workloads, servers, or workstations." You use it for IaaS VMs and several classic workloads; it also hosts Site Recovery configuration for many scenarios. Source: <https://learn.microsoft.com/azure/backup/backup-azure-recovery-services-vault-overview>.
 
-A **Backup vault** "is a storage entity in Azure that houses backup data for certain newer workloads that Azure Backup supports," such as Azure Blob, Azure Database for PostgreSQL, and other Data Protection workloads. Source: <https://learn.microsoft.com/azure/backup/backup-vault-overview>. Pick the vault kind the workload's Learn page names—do not assume one vault covers every datasource.
+A **Backup vault** "is a storage entity in Azure that houses backup data for certain newer workloads that Azure Backup supports." Source: <https://learn.microsoft.com/azure/backup/backup-vault-overview>. Examples on that page include Azure Blob and Azure Database for PostgreSQL; newer Data Protection workloads use this vault kind. Pick the vault kind the workload's Learn page names—do not assume one vault covers every datasource.
 
 ```bicep
 param location string = resourceGroup().location
@@ -68,9 +68,9 @@ Backup **reports and alerts** surface job success/failure and health. Recovery S
 
 ### Cost: protected instances are monthly
 
-Azure Backup bills a **protected instance** fee plus backup storage. Pricing FAQ: "Protected instances: This is the primary billing unit for Azure Backup. Customers pay for the number of instances that are protected with the Azure backup service." And: "An instance is protected once you configure a backup policy for the computer, server, or database, and create a backup copy of the data." Source: <https://azure.microsoft.com/pricing/details/backup/>. Tables on that page price **"Azure Backup price per month"** / **"Protected instance price per month"** — not per hour. Mid-month start is prorated by day: "No, usage is prorated based on the number of days in a month that an instance has been protected." Same FAQ.
+Azure Backup bills a **protected instance** fee plus backup storage. Pricing FAQ: "Protected instances: This is the primary billing unit for Azure Backup. Customers pay for the number of instances that are protected with the Azure backup service" And: "An instance is protected once you configure a backup policy for the computer, server, or database, and create a backup copy of the data." Source: <https://azure.microsoft.com/pricing/details/backup/>. Tables on that page price **"Azure Backup price per month"** / **"Protected instance price per month"** — not per hour. Same FAQ on mid-month start: "No, usage is prorated based on the number of days in a month that an instance has been protected."
 
-**Cost (SPEC 10.7 East US):** Retail API listed a single **Azure VM Protected Instance** meter at **$10.00/month**; LRS backup storage **$0.0224/GB-month**. "Instance fee is a monthly meter, not hourly. A short lab that enables backup can still incur the month's instance charge." Est. lab: **up to ~$10 in the month you protect a VM**, plus cents of LRS for a small disk. Always `lab-down` and follow purge warnings. Cite also [Backup pricing](https://azure.microsoft.com/pricing/details/backup/).
+**Cost (SPEC 10.7 East US):** Retail API listed a single **Azure VM Protected Instance** meter at **$10.00/month**; LRS backup storage **$0.0224/GB-month**. SPEC 10.7: instance fee is a monthly meter, not hourly; a short lab that enables backup can still incur the month's instance charge. Est. lab: **up to ~$10 in the month you protect a VM**, plus cents of LRS for a small disk. Always `lab-down` and follow purge warnings. Cite also [Backup pricing](https://azure.microsoft.com/pricing/details/backup/).
 
 ### Soft delete and vault deletion
 
@@ -88,9 +88,9 @@ Delete-vault Learn page lists blockers including soft-deleted items and the port
 
 You protect a small lab VM to `lagb-rsv-monkdemo`, finish the restore drill, stop backup with delete data, then immediately try `lab-down` to remove the vault. Delete fails while the item sits in soft delete.
 
-Learn soft-delete FAQ: vault cannot be deleted with soft-deleted items present; items permanently clear after 14 days unless you disable soft delete, undelete, and delete again to purge. SPEC 10.7: soft-delete blocks vault deletion until undelete and purge; default 14-day soft-delete storage is not billed, but longer retention is. Protected-instance fees are monthly—enabling protection, even briefly, can still land a prorated instance charge on the bill.
+Learn soft-delete FAQ: vault cannot be deleted with soft-deleted items present; items permanently clear after 14 days unless you disable soft delete, undelete, and delete again to purge. SPEC 10.7: soft-delete blocks vault deletion until undelete and purge; default 14-day soft-delete storage is not billed, but longer retention is. Protected-instance fees are a monthly meter, not hourly—enabling protection, even briefly, can still incur the month's instance charge (SPEC 10.7).
 
-**The plausible wrong reading.** You might expect "delete vault" to be as final as deleting a resource group of VMs, and that a two-hour lab cannot produce a monthly line item. Soft-deleted backup data keeps the vault alive; the protected-instance meter is monthly (prorated), not hourly.
+**The plausible wrong reading.** You might expect "delete vault" to be as final as deleting a resource group of VMs, and that a two-hour lab cannot produce a monthly line item. Soft-deleted backup data keeps the vault alive; the protected-instance meter is monthly, not hourly.
 
 ## Distinctions worth keeping straight
 
@@ -126,7 +126,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 <details>
 <summary>Answers</summary>
 
-1. No. Pricing tables and FAQ treat protected instances as a monthly (prorated) meter, not hourly (Backup pricing; SPEC 10.7).
+1. No. The fee is a monthly meter, not hourly; a short lab can still incur the month's instance charge (SPEC 10.7; Backup pricing tables are per month).
 2. No. Soft-delete FAQ: the vault can't be deleted while soft-deleted items remain.
 3. No. Site Recovery pricing FAQ: storage, transactions, data transfer, and recovered VM compute can still bill during the free instance window.
 4. Backup vault. Learn Backup vault overview lists Azure Blob among newer workloads.
@@ -137,7 +137,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 ## Takeaways
 
 - Declare the vault kind the workload requires; RSV and Backup vault are not interchangeable.
-- Protected-instance fees are monthly (prorated), so a short backup lab is not "a few cents for two hours."
+- Protected-instance fees are a monthly meter, not hourly, so a short backup lab can still incur the month's instance charge.
 - Soft delete keeps deleted backup data for a fixed Learn window and blocks vault deletion until purged—`lab-down` warnings are mandatory.
 - ASR instance fee is free 31 days, then $25/month; storage, egress, and failover compute bill inside the free window too.
 - Default ASR path is explain/sandbox; live replication is same-day opt-in only—never leave protection or replication overnight.
