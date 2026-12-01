@@ -22,34 +22,35 @@ ACR is a private Docker/OCI registry. Learn: "Create and maintain Azure containe
 ```bicep
 param location string = resourceGroup().location
 
-resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
+resource acr 'Microsoft.ContainerRegistry/registries@2026-11-01' = {
   name: 'lagbacrbatchdemo'
   location: location
   sku: {
-    name: 'Basic'
+    name: 'Standard'
   }
   properties: {
-    adminUserEnabled: false
-    publicNetworkAccess: 'Enabled'
+    adminUserEnabled: true
   }
 }
 ```
 
-**Cost (SPEC 10.7):** ACR Basic is about **$0.1666/day** (~$5/month) plus extra storage beyond the included 10 GB. The meter is daily—create and delete on the same calendar day is still about one day (~**$0.17**). Tear the registry down the same day.
+API version from the current [ACR registries Bicep reference](https://learn.microsoft.com/azure/templates/microsoft.containerregistry/registries) (newest stable listed there: `2026-11-01`). Labs still prefer ACR **Basic** for cost (SPEC 10.7); this snippet uses Standard so it is not a copy of the Basic lab shape.
+
+**Cost (SPEC 10.7):** ACR Basic is about **$0.1666/day** (~$5/month) plus extra storage beyond the included 10 GB. The meter is daily—create and delete on the same calendar day is still about one day (~**$0.17**). Tear the registry down the same day. Cite also [Container Registry pricing](https://azure.microsoft.com/pricing/details/container-registry/).
 
 ### Azure Container Instances
 
-ACI runs containers without a cluster. "Azure Container Instances offers the fastest and simplest way to run Linux or Windows containers in Azure, without having to manage any virtual machines and without having to adopt a higher-level service." Source: <https://learn.microsoft.com/azure/container-instances/container-instances-overview>. You set exact CPU and memory; "You pay based on what you need and get billed by the second, so you can fine-tune your spending based on actual need." Source: <https://learn.microsoft.com/azure/container-instances/container-instances-overview>. Public FQDN form is `customlabel.<region>.azurecontainer.io`. You declare ports and a restart policy (`Always` or `Never` in examples here) on the container group.
+ACI runs containers without a cluster. "Azure Container Instances offers the fastest and simplest way to run Linux or Windows containers in Azure, without having to manage any virtual machines and without having to adopt a higher-level service." Source: <https://learn.microsoft.com/azure/container-instances/container-instances-overview>. You set exact CPU and memory; "You pay based on what you need and get billed by the second, so you can fine-tune your spending based on actual need." Source: <https://learn.microsoft.com/azure/container-instances/container-instances-overview>. Public FQDN form is `customlabel.<region>.azurecontainer.io`. You declare ports and a restart policy on the container group.
 
 ```bicep
 param location string = resourceGroup().location
 
-resource aci 'Microsoft.ContainerInstance/containerGroups@2023-05-01' = {
+resource aci 'Microsoft.ContainerInstance/containerGroups@2026-07-01' = {
   name: 'lagb-aci-batch'
   location: location
   properties: {
     osType: 'Linux'
-    restartPolicy: 'Always'
+    restartPolicy: 'Never'
     ipAddress: {
       type: 'Public'
       ports: [
@@ -61,7 +62,7 @@ resource aci 'Microsoft.ContainerInstance/containerGroups@2023-05-01' = {
     }
     containers: [
       {
-        name: 'web'
+        name: 'edgeweb'
         properties: {
           image: 'mcr.microsoft.com/oss/nginx/nginx:1.21'
           ports: [
@@ -72,8 +73,8 @@ resource aci 'Microsoft.ContainerInstance/containerGroups@2023-05-01' = {
           ]
           resources: {
             requests: {
-              cpu: json('0.5')
-              memoryInGB: json('1.0')
+              cpu: json('0.75')
+              memoryInGB: json('2.0')
             }
           }
           environmentVariables: [
@@ -89,16 +90,18 @@ resource aci 'Microsoft.ContainerInstance/containerGroups@2023-05-01' = {
 }
 ```
 
+API version from the current [ACI containerGroups Bicep reference](https://learn.microsoft.com/azure/templates/microsoft.containerinstance/containergroups) (newest stable listed there: `2026-07-01`).
+
 **Cost (SPEC 10.7 East US):** $0.0405/vCPU-hour + $0.00445/GB-hour. Est. **~$0.09** for a two-hour lab at the table's representative ACI size. Bill only while the group exists; no charge after delete. Cite also [Container Instances pricing](https://azure.microsoft.com/pricing/details/container-instances/).
 
 ### Azure Container Apps
 
-Container Apps is a serverless container platform with environments, apps, revisions, and KEDA-based scale rules. "Azure Container Apps is a serverless platform for running containerized applications without managing the underlying infrastructure." Source: <https://learn.microsoft.com/azure/container-apps/overview>. Overview feature list: "Autoscale your apps based on any KEDA-supported scale trigger. Most applications can scale to zero." Scale docs: "As a container app revision scales out, the platform creates new instances of the revision on demand. These instances are known as replicas." And: "To support this scaling behavior, Azure Container Apps uses KEDA (Kubernetes Event-driven Autoscaling)." Source: <https://learn.microsoft.com/azure/container-apps/scale-app>. Set `minReplicas` / `maxReplicas` per revision; which rule kinds allow zero is on that scale page (and its footnotes).
+Container Apps is a serverless container platform with environments, apps, revisions, and KEDA-based scale rules. "Azure Container Apps is a serverless platform for running containerized applications without managing the underlying infrastructure." Source: <https://learn.microsoft.com/azure/container-apps/overview>. Overview feature list: "Autoscale your apps based on any KEDA-supported scale trigger. Most applications can scale to zero." Scale docs: "As a container app revision scales out, the platform creates new instances of the revision on demand. These instances are known as replicas." And: "To support this scaling behavior, Azure Container Apps uses KEDA (Kubernetes Event-driven Autoscaling)." Source: <https://learn.microsoft.com/azure/container-apps/scale-app>. Set `minReplicas` / `maxReplicas` per revision; which rule kinds allow zero is on that scale page (and its footnotes)—no replica formula beyond what Learn states.
 
 ```bicep
 param location string = resourceGroup().location
 
-resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
+resource env 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: 'lagb-cae-batch'
   location: location
   properties: {
@@ -106,7 +109,7 @@ resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
   }
 }
 
-resource app 'Microsoft.App/containerApps@2024-03-01' = {
+resource app 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'lagb-ca-batch'
   location: location
   properties: {
@@ -130,8 +133,8 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
             }
           ]
           resources: {
-            cpu: json('0.25')
-            memory: '0.5Gi'
+            cpu: json('0.5')
+            memory: '1Gi'
           }
         }
       ]
@@ -144,11 +147,13 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
 }
 ```
 
+API versions from the current [Container Apps](https://learn.microsoft.com/azure/templates/microsoft.app/containerapps) and [managedEnvironments](https://learn.microsoft.com/azure/templates/microsoft.app/managedenvironments) Bicep references (newest stable listed there: `2026-07-01`).
+
 **Cost (SPEC 10.7):** Consumption active vCPU ~$0.0864/hour, memory ~$0.0108/GiB-hour, requests $0.40/million. Monthly free grant: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests. Scale-to-zero is $0. A short lab inside the grant is **typically $0**; beyond the grant, SPEC estimates **~$0.18** for a two-hour active run at the table's Consumption example size. Prefer Consumption inside the grant; tear environments down when finished. Cite also [Container Apps pricing](https://azure.microsoft.com/pricing/details/container-apps/).
 
 ### Portal path and sizing/scaling
 
-The exam sub-heading says provision and manage containers **in the Azure portal**. Bicep still declares the same resource types so you see both. In the portal you create ACR, then an ACI group (CPU/memory/port/restart), then a Container Apps environment and app (replica limits and HTTP scale rules). Scaling ACI means changing CPU/memory or redeploying the group; scaling Container Apps means changing min/max replicas and KEDA rules. Do not claim retirement or removal of a container service without a cited Learn or pricing source.
+The exam sub-heading says provision and manage containers **in the Azure portal**. Bicep still declares the same resource types so you see both. In the portal you create ACR, then an ACI group (CPU, memory, ports, restart policy), then a Container Apps environment and app (replica limits and HTTP scale rules). Scaling ACI means changing CPU/memory or redeploying the group; scaling Container Apps means changing min/max replicas and KEDA rules as Learn documents them. Do not claim retirement or removal of a container service without a cited Learn or pricing source.
 
 ## Worked example: ACR SKU when you need geo-replication or private endpoints
 
@@ -214,7 +219,7 @@ These are reference, not the reading. The lesson is the reading; the links are w
 |---|--------|-----|------|------|
 | 1 | e01-container-registry | WRITE, LAB | S | Optional ACR Basic lab (same-day teardown) |
 | 2 | e02-container-instance | WRITE, LAB | S | Optional ACI lab |
-| 3 | e03-container-app-scaling | WRITE, LAB | M | Optional Container Apps scale lab |
+| 3 | e03-container-app-scaling | MODIFY, LAB | S | Optional Container Apps scale lab |
 | 4 | e04-broken-aci-ports | BUG | S | Published port does not match the process |
 | 5 | e05-predict-container-scaling | PREDICT | S | How many replicas, and why? |
 | 6 | e06-portal-provision-and-scale-containers | PORTAL | M | Portal provision and scale walkthrough |

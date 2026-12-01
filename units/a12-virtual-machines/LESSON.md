@@ -44,7 +44,7 @@ resource nic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
   }
 }
 
-resource vm 'Microsoft.Compute/virtualMachines@2024-03-01' = {
+resource vm 'Microsoft.Compute/virtualMachines@2026-04-01' = {
   name: 'lagb-vm-batch'
   location: location
   properties: {
@@ -109,21 +109,21 @@ resource shutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
 }
 ```
 
-**Cost (SPEC 10.7 East US ADE lab row):** Linux VM compute $0.0104/hour; managed disk about $1.536/month (~$0.0021/hour); Key Vault Standard $0.03 per 10,000 operations; Standard static PIP $0.005/hour. Est. **~$0.04** for a two-hour lab if everything is deleted. Leftover disk ~$1.54/month; leftover PIP ~$3.65/month. Disks and public IPs keep billing after compute stops until you delete them. Cite also [Linux VM pricing](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/pricing/details/key-vault/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/). `lab-down` after each `[LAB]`.
+**Cost (SPEC 10.7 East US — representative ADE configuration, which may differ from this example):** VM compute $0.0104/hour; managed disk about $1.536/month (~$0.0021/hour); Key Vault Standard $0.03 per 10,000 operations; Standard static PIP $0.005/hour. Est. **~$0.04** for a two-hour lab if everything is deleted. Leftover disk ~$1.54/month; leftover PIP ~$3.65/month. Disks and public IPs keep billing after compute stops until you delete them. Cite also [Linux VM pricing](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/pricing/details/key-vault/), [IP addresses](https://azure.microsoft.com/pricing/details/ip-addresses/). `lab-down` after each `[LAB]`.
 
 ### Sizes and managed disks
 
-`hardwareProfile.vmSize` is the SKU. Changing size can require a deallocate. Managed disks are the durable volumes: "With managed disks, you only have to specify the disk type and the disk size, then provision the disk." Source: <https://learn.microsoft.com/azure/virtual-machines/managed-disks-overview>. Roles: **OS disk** (boot), **data disk** (app data; attach by LUN), **temporary disk** (ephemeral; not a managed disk). When you pin a VM to an availability zone, choose disk redundancy and zone settings that match that placement choice.
+`hardwareProfile.vmSize` is the SKU. Changing size can require a deallocate. Managed disks are the durable volumes: "With managed disks, you only have to specify the disk type and the disk size, then provision the disk." And: "There are five types of managed disks: Ultra Disks, Premium solid-state drives (SSD) v2, Premium SSD, Standard SSD, and Standard hard disk drives (HDD)." Source: <https://learn.microsoft.com/azure/virtual-machines/managed-disks-overview>. Roles: **OS disk** (boot), **data disk** (app data; attach by LUN), **temporary disk** (ephemeral; not a managed disk). You can expand a managed disk; "Shrinking an existing disk isn't supported and might result in data loss." Source: <https://learn.microsoft.com/azure/virtual-machines/windows/expand-disks>. When you pin a VM to an availability zone, choose disk redundancy and zone settings that match that placement choice.
 
 ### Availability zones vs availability sets vs scale sets
 
 | Option | What it is | What you pay for |
 |--------|------------|------------------|
-| Availability zone | Physically separate datacenter in a region; pin `zones: ['1']` (or 2) on VM/disk | The VM and disks; no zone tax |
+| Availability zone | Physically separate datacenter in a region; pin `zones: ['1']` (or 2) on VM/disk | The VM and disks. "Azure doesn't charge for data transfer between availability zones in the same region, whether you use private or public IP addressing." |
 | Availability set | Logical grouping into fault/update domains inside one datacenter | "There is no cost for the Availability Set itself, you only pay for each VM instance that you create." |
 | Scale set (VMSS) | Managed set of identical VMs; Uniform or Flexible orchestration | "There is no cost for the scale set itself, you only pay for each VM instance that you create." |
 
-Sources: <https://learn.microsoft.com/azure/virtual-machines/availability>. Zones: "An Availability Zone is a physically separate zone, within an Azure region. There are three Availability Zones per supported Azure region." Orchestration mode is fixed at create: "The orchestration mode is defined when you create the scale set and cannot be changed or updated later." Source: <https://learn.microsoft.com/azure/virtual-machine-scale-sets/overview>.
+Zone transfer quote: <https://learn.microsoft.com/azure/reliability/availability-zones-overview>. Set/scale-set quotes: <https://learn.microsoft.com/azure/virtual-machines/availability>. Zones: "Many Azure regions provide availability zones, which are separated groups of datacenters within a region." Source: <https://learn.microsoft.com/azure/reliability/availability-zones-overview>. Most supported regions list three zones on that page's table; some list more (East US 2 lists four). Orchestration mode is fixed at create: "The orchestration mode is defined when you create the scale set and cannot be changed or updated later." Source: <https://learn.microsoft.com/azure/virtual-machine-scale-sets/overview>.
 
 ### Azure Disk Encryption
 
@@ -157,6 +157,8 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 - [Auto-shutdown a VM](https://learn.microsoft.com/azure/virtual-machines/auto-shutdown-vm)
 - [Managed disks overview](https://learn.microsoft.com/azure/virtual-machines/managed-disks-overview)
+- [Expand virtual hard disks](https://learn.microsoft.com/azure/virtual-machines/windows/expand-disks)
+- [Availability zones overview](https://learn.microsoft.com/azure/reliability/availability-zones-overview)
 - [Availability options](https://learn.microsoft.com/azure/virtual-machines/availability)
 - [Virtual Machine Scale Sets overview](https://learn.microsoft.com/azure/virtual-machine-scale-sets/overview)
 - [ADE for Windows FAQ](https://learn.microsoft.com/azure/virtual-machines/windows/disk-encryption-faq)
@@ -196,13 +198,13 @@ These are reference, not the reading. The lesson is the reading; the links are w
 
 | # | Folder | Tag | Size | What |
 |---|--------|-----|------|------|
-| 1 | e01-linux-vm-auto-shutdown | WRITE, LAB | S | Linux VM with mandatory auto-shutdown |
+| 1 | e01-linux-vm-auto-shutdown | WRITE | S | Linux VM with mandatory auto-shutdown |
 | 2 | e02-resize-vm-and-disks | MODIFY | S | Change size and disk capacity |
-| 3 | e03-vmss-across-zones | WRITE | M | Scale set spanning zones |
+| 3 | e03-vmss-across-zones | WRITE | S | Scale set spanning zones |
 | 4 | e04-broken-zone-disk-attach | BUG | S | Why won't this disk attach? |
 | 5 | e05-predict-vm-placement | PREDICT | S | Where does Azure place this VM? |
 | 6 | e06-move-vm-resource-group | CLI, PORTAL, LAB | M | Move a VM to another resource group |
-| 7 | e07-azure-disk-encryption | LAB | M | Optional ADE lab (`-DeployEncryptedVm`, `-SshPublicKeyPath`) |
+| 7 | e07-azure-disk-encryption | EXPLAIN, LAB | M | Optional ADE lab (`-DeployEncryptedVm`, `-SshPublicKeyPath`) |
 
 ## Drills
 
