@@ -1,0 +1,50 @@
+[
+  {
+    "name": "sat-storage-metric",
+    "alertRule": "alert-a15e05-tx",
+    "severity": "Sev2",
+    "monitorCondition": "Fired",
+    "firedAtUtc": "2026-12-05T02:00:00Z",
+    "weekday": "Saturday",
+    "targetResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/Microsoft.Storage/storageAccounts/lagba15e05logs",
+    "alertRuleActionGroups": [
+      "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/microsoft.insights/actionGroups/ag-a15e05-ops"
+    ]
+  },
+  {
+    "name": "sat-workspace-log",
+    "alertRule": "alert-a15e05-blob",
+    "severity": "Sev1",
+    "monitorCondition": "Fired",
+    "firedAtUtc": "2026-12-05T02:05:00Z",
+    "weekday": "Saturday",
+    "targetResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/Microsoft.OperationalInsights/workspaces/lagb-a15e05-logs",
+    "alertRuleActionGroups": [
+      "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/microsoft.insights/actionGroups/ag-a15e05-ops"
+    ]
+  },
+  {
+    "name": "tue-storage-metric",
+    "alertRule": "alert-a15e05-tx",
+    "severity": "Sev2",
+    "monitorCondition": "Fired",
+    "firedAtUtc": "2026-12-08T14:00:00Z",
+    "weekday": "Tuesday",
+    "targetResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/Microsoft.Storage/storageAccounts/lagba15e05logs",
+    "alertRuleActionGroups": [
+      "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/microsoft.insights/actionGroups/ag-a15e05-ops"
+    ]
+  },
+  {
+    "name": "tue-workspace-log",
+    "alertRule": "alert-a15e05-blob",
+    "severity": "Sev1",
+    "monitorCondition": "Fired",
+    "firedAtUtc": "2026-12-08T14:05:00Z",
+    "weekday": "Tuesday",
+    "targetResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/Microsoft.OperationalInsights/workspaces/lagb-a15e05-logs",
+    "alertRuleActionGroups": [
+      "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/microsoft.insights/actionGroups/ag-a15e05-ops"
+    ]
+  }
+]

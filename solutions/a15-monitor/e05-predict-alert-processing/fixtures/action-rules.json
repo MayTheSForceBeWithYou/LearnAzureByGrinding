@@ -1,0 +1,63 @@
+[
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/Microsoft.AlertsManagement/actionRules/apr-a15e05-weekend",
+    "location": "Global",
+    "name": "apr-a15e05-weekend",
+    "properties": {
+      "description": "Suppress notifications for storage-scoped alerts all day Saturday and Sunday UTC.",
+      "enabled": true,
+      "scopes": [
+        "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/Microsoft.Storage/storageAccounts/lagba15e05logs"
+      ],
+      "actions": [
+        {
+          "actionType": "RemoveAllActionGroups"
+        }
+      ],
+      "schedule": {
+        "timeZone": "UTC",
+        "recurrences": [
+          {
+            "recurrenceType": "Weekly",
+            "daysOfWeek": [
+              "Saturday",
+              "Sunday"
+            ]
+          }
+        ]
+      }
+    },
+    "type": "Microsoft.AlertsManagement/actionRules"
+  },
+  {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/Microsoft.AlertsManagement/actionRules/apr-a15e05-sev1",
+    "location": "Global",
+    "name": "apr-a15e05-sev1",
+    "properties": {
+      "description": "Add on-call for Sev0 and Sev1. Always on. Resource-group scope.",
+      "enabled": true,
+      "scopes": [
+        "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05"
+      ],
+      "conditions": [
+        {
+          "field": "Severity",
+          "operator": "Equals",
+          "values": [
+            "Sev0",
+            "Sev1"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "actionType": "AddActionGroups",
+          "actionGroupIds": [
+            "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a15e05/providers/microsoft.insights/actionGroups/ag-a15e05-oncall"
+          ]
+        }
+      ]
+    },
+    "type": "Microsoft.AlertsManagement/actionRules"
+  }
+]
