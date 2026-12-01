@@ -27,6 +27,12 @@ task bullets in the coverage matrix (section 5.3) are the full official list fro
 November 2026 study-guide fetch, which matches those write-ups at sub-heading level. If a
 later fetch disagrees, the page wins and this file is updated.
 
+Re-fetched 1 December 2026 (changelog 0.3.7, dated 30 November 2026): the live study guide
+heading is **"Skills measured as of April 17, 2026"**, and Create and configure virtual
+machines now lists **Configure encryption at host for Azure virtual machines** instead of
+Azure Disk Encryption. Section 5.3 and A12 were updated so the official bullet is kept;
+ADE remains in the unit as the retiring guest-encryption path (15 September 2028).
+
 ## 1. Why this exists
 
 Nathan wants to be confident taking and passing the Microsoft Azure Administrator Associate
@@ -867,23 +873,30 @@ and is a prerequisite for every later `[LAB]`.
 ### A12: Virtual machines, disks, and scale sets
 
 - **Folder:** `units/a12-virtual-machines`
-- **AZ-104:** Create and configure virtual machines (create a VM; Azure Disk Encryption;
-  move a VM to another RG, subscription, or region; manage sizes; manage disks;
+- **AZ-104:** Create and configure virtual machines (create a VM; configure encryption at
+  host; move a VM to another RG, subscription, or region; manage sizes; manage disks;
   availability zones and sets; VM scale sets).
 - **Goal:** Deploy a small VM and a scale set in Bicep (B-series or whatever the lab
   Policy allows), attach and resize disks, express zone or availability-set placement,
-  explain Disk Encryption, and *move* a VM with the portal or CLI.
+  explain encryption at host and Azure Disk Encryption (ADE), and *move* a VM with the
+  portal or CLI.
 - **Portal / CLI-only:** move a VM to another resource group, subscription, or region.
-  Azure Disk Encryption is an **optional** costly `[LAB]` (ADE itself is free; you pay
-  for the small VM, managed disk, Key Vault Standard operations, and any public IP)
-  with `up.bicep` and `lab-up` / `lab-down` (section 10.7). The bullet is always
-  covered, at least as `[EXPLAIN]`, if the student skips the live lab.
+  The official April 17 2026 bullet is **configure encryption at host**. ADE is the
+  retiring guest-encryption path (Learn retirement **15 September 2028**) and is an
+  **optional** costly `[LAB]` (ADE itself is free; you pay for the small VM, managed
+  disks, and Key Vault Standard operations; the lab has no public IP) with `up.bicep`
+  and `lab-up` / `lab-down` (section 10.7). The unit covers **both**: `[EXPLAIN]`
+  compares encryption at host with ADE and SSE; the live lab remains ADE. The official
+  bullet is always covered, at least as `[EXPLAIN]`, if the student skips the live lab.
 - **Targets:** 7 exercises, 2 drills. Do not raise this target. The author (Jack) may
   combine official bullets into fewer exercises, provided every official AZ-104 bullet
   remains in the section 5.3 coverage matrix and the unit still meets composition
   minimums (section 7.8).
 - **Notes:** Auto-shutdown is mandatory on every lab VM (section 10). `lab-down` after
-  each `[LAB]`. No VPN gateway, no Azure Firewall, no D-series "to be safe."
+  each `[LAB]`. No VPN gateway, no Azure Firewall, no D-series "to be safe." Linux ADE
+  needs 2 GB RAM for data-only encryption and 8 GB for OS+data; the ADE lab uses
+  `Standard_B2s_v2` (8 GiB). `Standard_B1s` (1 GiB) and `Standard_B2s` (4 GiB) are below
+  the OS+data floor.
 
 ### A13: Container Registry, Instances, and Apps
 
@@ -1095,7 +1108,7 @@ unit that teaches it; capstones reuse but do not replace that unit.
 | Deploy resources by using an ARM template or a Bicep file | A02 (first live), later `[LAB]`s | A01 is offline only (author, validate, what-if fixture). First live deploy is the A02 budget / action-group `[LAB]`, which may include a small A01-style template |
 | Export a deployment as an ARM template or compile a deployment as a Bicep file | A01, A02 | A01: offline `bicep build` / decompile from a fixture or a compiled template. A02: live export of the budget-lab subscription deployment with `az deployment sub export` |
 | Create a virtual machine | A12 | Bicep `[WRITE]` + optional `[LAB]` |
-| Configure Azure Disk Encryption | A12 | Bicep and/or `[EXPLAIN]` / `[LAB]` |
+| Configure encryption at host for Azure virtual machines | A12 | `[EXPLAIN]` (vs ADE and SSE); optional ADE `[LAB]` (ADE retires 15 Sep 2028; encryption at host is the official April 17 2026 bullet) |
 | Move a virtual machine to another resource group, subscription, or region | A12 | `[CLI]` / `[PORTAL]` `[LAB]` |
 | Manage virtual machine sizes | A12 | Bicep `[MODIFY]` + `[CLI]` |
 | Manage virtual machine disks | A12 | Bicep |
@@ -1725,7 +1738,8 @@ same-day, guarded `[LAB]` with its own teardown.
 These are **estimates**, not quotes. They use Microsoft's public Retail Prices API
 (<https://prices.azure.com/api/retail/prices>, `currencyCode=USD`) queried on
 **20 November 2026**, for **East US** (`armRegionName eq 'eastus'`) except where a
-meter is billed globally (Standard Load Balancer, Azure DNS). Official pricing pages
+meter is billed globally (Standard Load Balancer, Azure DNS). The ADE lab row was
+re-queried **1 December 2026** (changelog 0.3.7). Official pricing pages
 hide dollar amounts unless you are signed in; the API is the official numeric retail
 source, and each row cites the matching pricing page. Actual bills vary by offer,
 agreement, and currency. A 730-hour month is used only to show "left running" risk.
@@ -1738,7 +1752,8 @@ except where a fee is monthly (Backup, Site Recovery instance fees).
 | Azure Bastion, Basic | Basic Gateway + Standard static IPv4 | $0.19/hour + $0.005/hour PIP | Partial hours bill; PIP bills until deleted | **~$0.39–$0.40** for 2 hours. Left 730 hours: **~$142** | [Bastion](https://azure.microsoft.com/en-us/pricing/details/azure-bastion/), [IP addresses](https://azure.microsoft.com/en-us/pricing/details/ip-addresses/) |
 | Azure Bastion, Standard | Standard Gateway (base includes two instances) + Standard static IPv4 | $0.29/hour + $0.005/hour PIP; extra instance $0.14/hour | Same | **~$0.59** for 2 hours. Left 730 hours: **~$215** | Same as Basic |
 | Standard Public IPv4 (static) | Standard IPv4, static, East US | $0.005/hour (~$3.65 / 730 hours) | Bills until the IP resource is deleted, even if the VM is stopped | **~$0.005–$0.01** | [IP addresses](https://azure.microsoft.com/en-us/pricing/details/ip-addresses/) |
-| Azure Disk Encryption lab | ADE feature is free. Representative lab: Linux `Standard_B1s` + 32 GB Standard HDD (S4) LRS + Key Vault Standard operations + Standard static PIP | VM $0.0104/hour; S4 disk $1.536/month (~$0.0021/hour); KV $0.03 / 10,000 operations; PIP $0.005/hour | Disk (and PIP, if you leave it) keep billing after the VM is deallocated | **~$0.04** for 2 hours if everything is deleted. Leftover disk ~$1.54/month; leftover PIP ~$3.65/month | [Linux VMs](https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/en-us/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/en-us/pricing/details/key-vault/), [IP addresses](https://azure.microsoft.com/en-us/pricing/details/ip-addresses/), [ADE FAQ](https://learn.microsoft.com/en-us/azure/virtual-machines/windows/disk-encryption-faq) |
+| Azure Disk Encryption lab | ADE feature is free. Representative lab (matches A12 e07): Linux `Standard_B2s_v2` (8 GiB; ADE OS+data floor is 8 GB) + two 32 GB Standard HDD (S4) LRS disks (OS + data) + Key Vault Standard operations. No public IP. `Standard_B1s` ($0.0104/h, 1 GiB) and `Standard_B2s` ($0.0416/h, 4 GiB) are below the OS+data memory floor. E10 Standard SSD (128 GB, used in A12 e02 resize) is $9.60/month, not in this lab. | VM $0.0832/hour (Bsv2 Series Linux, East US); each S4 disk $1.536/month (~$0.0021/hour); combined VM+two S4 **~$0.0874/h**; KV $0.03 / 10,000 operations | Disks keep billing after the VM is deallocated. Key Vault has purge protection and 90-day soft delete: the vault cannot be purged until retention ends and its name stays reserved | **~$0.17–$0.18** for 2 hours if everything is deleted (`2 × $0.0832 + 4 × $1.536/730`). Leftover compute ~$61/month plus two S4 disks ~$3.07/month | [Linux VMs](https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/en-us/pricing/details/managed-disks/), [Key Vault](https://azure.microsoft.com/en-us/pricing/details/key-vault/), [ADE Linux](https://learn.microsoft.com/en-us/azure/virtual-machines/linux/disk-encryption-overview) |
+| Auto-shutdown / move-VM lab | Representative A12 e06: Linux `Standard_B1s` + one 32 GB Standard HDD (S4) LRS OS disk. No public IP. Auto-shutdown is mandatory. | VM $0.0104/hour + S4 ~$0.0021/hour = **~$0.0125/h** | Disk keeps billing after the VM is deallocated | **~$0.025** for 2 hours. Leftover ~$9.13/month if left running | [Linux VMs](https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/en-us/pricing/details/managed-disks/) |
 | App Service plan, F1 Free | F1 (Windows or Linux) | $0/hour | Shared CPU; no SLA; **no custom domain TLS, no deployment slots** | **$0.00** (enough for a default `*.azurewebsites.net` app) | [App Service Windows](https://azure.microsoft.com/en-us/pricing/details/app-service/windows/), [App Service Linux](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/) |
 | App Service plan, B1 Basic | B1 | Linux $0.017/hour; Windows $0.075/hour | An empty plan still bills. Custom domain + App Service managed certificate (SNI) are available on Basic+ | **~$0.03–$0.15** for 2 hours (Linux vs Windows) | Same App Service pages |
 | App Service plan, S1 Standard | S1 (needed for **deployment slots**) | Linux $0.095/hour; Windows $0.10/hour | Same empty-plan warning | **~$0.19–$0.20** for 2 hours | Same App Service pages |
@@ -1961,6 +1976,20 @@ Resolutions of the exercise/drill review (Jack Gable) and the pedagogy review
 The short list is in the 0.3 changelog.
 
 ## 14. Changelog
+
+- 0.3.7 (30 November 2026): A12 keeps the official AZ-104 bullet **Configure
+  encryption at host for Azure virtual machines** (study guide as of 17 April 2026,
+  re-fetched 1 December 2026 from
+  <https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-104>).
+  ADE is not dropped: it remains the optional `[LAB]` / `[EXPLAIN]` guest-encryption
+  path until Learn's retirement date **15 September 2028**. Section 5.3 and the A12
+  unit notes name both. SPEC 10.7 ADE lab cost row moved off stale `Standard_B1s`
+  ($0.0104/h) to the lab's `Standard_B2s_v2` at **$0.0832/h** East US (Retail API
+  `Virtual Machines Bsv2 Series` / B2s v2, 1 December 2026). Confirmed the same day:
+  Linux `Standard_B2s` $0.0416/h (4 GiB, below the ADE OS+data floor), S4 LRS
+  $1.536/month, E10 LRS $9.60/month, Key Vault Operations $0.03/10K (East US query
+  succeeded this fetch; keep the SPEC 10.7 figure). Linux ADE memory floors stay
+  2 GB data-only / 8 GB OS+data.
 
 - 0.3.6 (30 November 2026): A13 solutions adopted (ACR Basic, ACI, Container Apps
   Consumption). Six exercises and two drills. Container Apps carry

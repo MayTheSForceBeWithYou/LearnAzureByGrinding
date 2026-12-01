@@ -9,6 +9,8 @@ BeforeAll {
     $script:LabUp = Join-Path $labDir 'lab-up.ps1'
     $script:E06 = (Resolve-Path (Join-Path $labDir '../../units/a11-dns-and-load-balancing/e06-troubleshoot-public-load-balancer')).Path
     $script:A10E03 = (Resolve-Path (Join-Path $labDir '../../units/a10-network-security/e03-evaluate-effective-security-rules')).Path
+    $script:A12E06 = (Resolve-Path (Join-Path $labDir '../../units/a12-virtual-machines/e06-move-vm-resource-group')).Path
+    $script:A12E07 = (Resolve-Path (Join-Path $labDir '../../units/a12-virtual-machines/e07-azure-disk-encryption')).Path
     $script:A14E06 = (Resolve-Path (Join-Path $labDir '../../units/a14-app-service/e06-custom-domain-and-managed-cert')).Path
     $script:A14Host = 'az104-lab.skopekreep.com'
     $script:Personal = '11111111-1111-1111-1111-111111111111'
@@ -100,6 +102,33 @@ Describe 'lab-up.ps1 extra-argument pass-through' {
         $idxAccount | Should -BeGreaterThan -1
         $idxBudget | Should -BeGreaterThan -1
         $idxBudget | Should -BeGreaterThan $idxAccount
+    }
+
+    It 'forwards -SshPublicKeyPath through lab-up to A12 e06 up.ps1' {
+        $pub = Join-Path $TestDrive 'id_ed25519.pub'
+        Set-Content -LiteralPath $pub -Value $script:FakePub -NoNewline
+        $out = & $script:LabUp -Path $script:A12E06 -EnvFile (New-EnvFile) -SshPublicKeyPath $pub *>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0
+        $joined = (Get-DeployArgs) -join ' '
+        $joined | Should -Match ([regex]::Escape("sshPublicKey=$($script:FakePub)"))
+        $out | Should -Match ([regex]::Escape($pub))
+        $out | Should -Not -Match 'AAAAC3NzaC1lZDI1NTE5AAAAIFAKEKEYFORTESTSONLY'
+        (Get-CallLines) | Where-Object { $_ -eq 'account show' } | Should -Not -BeNullOrEmpty
+        (Get-CallLines) | Where-Object { $_ -eq 'consumption budget list' } | Should -Not -BeNullOrEmpty
+    }
+
+    It 'forwards -DeployEncryptedVm and -SshPublicKeyPath through lab-up to A12 e07 up.ps1' {
+        $pub = Join-Path $TestDrive 'id_ed25519.pub'
+        Set-Content -LiteralPath $pub -Value $script:FakePub -NoNewline
+        $out = & $script:LabUp -Path $script:A12E07 -EnvFile (New-EnvFile) -DeployEncryptedVm -SshPublicKeyPath $pub *>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0
+        $joined = (Get-DeployArgs) -join ' '
+        $joined | Should -Match 'deployEncryptedVm=true'
+        $joined | Should -Match ([regex]::Escape("sshPublicKey=$($script:FakePub)"))
+        $out | Should -Match ([regex]::Escape($pub))
+        $out | Should -Not -Match 'AAAAC3NzaC1lZDI1NTE5AAAAIFAKEKEYFORTESTSONLY'
+        (Get-CallLines) | Where-Object { $_ -eq 'account show' } | Should -Not -BeNullOrEmpty
+        (Get-CallLines) | Where-Object { $_ -eq 'consumption budget list' } | Should -Not -BeNullOrEmpty
     }
 
     It 'forwards -DeployTestVm and -SshPublicKeyPath through lab-up to A10 e03 up.ps1' {
