@@ -996,8 +996,12 @@ and is a prerequisite for every later `[LAB]`.
   <https://learn.microsoft.com/en-us/azure/backup/backup-azure-enhanced-soft-delete-about>.
   Do not teach "fixed to 14 days" or a "disable soft delete" step; both come from
   older Learn pages (the soft-delete FAQ and the delete-vault steps) that predate
-  enhanced soft delete. Recovery Services vault settings live on the `backupconfig`
-  child resource; Backup vaults use `properties.securitySettings.softDeleteSettings`.
+  enhanced soft delete. For a Recovery Services vault the course uses the `backupconfig`
+  child resource (`Microsoft.RecoveryServices/vaults/backupconfig`, name `vaultconfig`,
+  Recovery Services vaults only); the 2024-04-01 vault resource also exposes
+  `properties.securitySettings.softDeleteSettings`. A Backup vault has no `backupconfig`;
+  it uses `properties.securitySettings.softDeleteSettings` (`state`,
+  `retentionDurationInDays`).
 
 ### A17: Exam readiness
 
@@ -1048,9 +1052,13 @@ offline verify.
   listed; course labs use East US). Cost rules still apply: no Firewall/VPN unless a
   future decision adds a tightly scoped, immediately deleted `[LAB]`.
 - **C3: `capstones/c3-three-tier` — App, monitoring, and backup.** Attempt after A16. A
-  small three-tier (or two-tier, if a VM tier would blow the budget) application:
-  network, compute or App Service, storage, Monitor alerts, and a backup policy. Pulls
-  A06–A08, A12 or A14, A15, A16.
+  small three-tier application **without VMs**: a VNet with NSGs and a storage firewall
+  for the data tier, a mandatory **F1 Linux App Service** app tier (Free has no VNet
+  integration, so the app is not in the VNet and the VNet, NSGs and storage firewall
+  protect the data tier), durable storage, a Log Analytics workspace, diagnostic
+  setting, action group and metric alert, and a Backup vault with a blob backup policy
+  (no backup instance). It is offline-graded: no `[LAB]` ships. Pulls A06–A08, A14
+  (A12 is background only), A15, A16.
 
 ### Totals
 
@@ -1776,7 +1784,7 @@ except where a fee is monthly (Backup, Site Recovery instance fees).
 | Azure Load Balancer, Standard | First 5 rules + data processed + Standard PIP | Rules $0.025/hour (Global meter); additional rules $0.01/rule/hour; data $0.005/GB; inbound NAT rules free | **Partial hour bills as a full hour.** No hourly rule charge if no rules are configured | **~$0.06** for 2 hours with one rule set + a PIP; data usually pennies in a lab | [Load Balancer](https://azure.microsoft.com/en-us/pricing/details/load-balancer/), [IP addresses](https://azure.microsoft.com/en-us/pricing/details/ip-addresses/) |
 | Azure DNS, public zone | First 25 public zones + queries | $0.50/zone/month (pro-rated daily); additional zones $0.10/zone/month; first 1 billion queries $0.40/million, then $0.20/million | Zone charge is daily-prorated. You do not need to delegate a registrar to create a zone | **~$0.02** (about one day of the $0.50 monthly zone fee) + ~$0 queries in a lab | [Azure DNS](https://azure.microsoft.com/en-us/pricing/details/dns/) |
 | Recovery Services vault + Azure Backup (VM) | Azure VM protected instance + Standard LRS backup storage | Official page still has size tiers (≤50 GB, 50–500 GB, each additional 500 GB). Retail API East US on 2026-11-20 lists a single **Azure VM Protected Instance** meter at **$10.00/month**. LRS storage $0.0224/GB-month | Billed at a monthly rate, prorated by day, never hourly. A short lab is billed at least a day's proration, and up to ~$10 if left on for the month. Soft delete is on by default in public regions for Recovery Services and Backup vaults and can't be turned off in the portal; retention is 14–180 days (default 14); the first 14 days are free and any extra days are billed. Deleted items and deleted vaults stay recoverable until retention expires, so expect a delayed clean teardown | **Up to ~$10 in the month you protect a VM** (prorated by day), plus cents of LRS storage for a small disk — not "a few cents for two hours." Always run `lab-down` and follow the soft-delete warning | [Backup pricing](https://azure.microsoft.com/en-us/pricing/details/backup/), [Enhanced soft delete (secure by default)](https://learn.microsoft.com/en-us/azure/backup/backup-azure-enhanced-soft-delete-about), [Delete a vault](https://learn.microsoft.com/en-us/azure/backup/backup-azure-delete-vault) |
-| Azure Site Recovery (Azure-to-Azure) | Protected instance + replication storage + egress + failover VM | Instance **$25.00/month** after the **first 31 days free** per protected instance. Storage, transactions, data transfer, and failover/test-failover **compute still bill during those 31 days** | Leaving replication on past day 31 adds $25/month per VM. Failover creates a target VM you must delete | **First 31 days, short lab:** often **under ~$1–$2** if you replicate a small disk, do a brief B1s test failover, and tear down (storage/egress vary). **After day 31:** add **$25/month** if still protected | [Site Recovery](https://azure.microsoft.com/en-us/pricing/details/site-recovery/) |
+| Azure Site Recovery (Azure-to-Azure) | Protected instance + replication storage + egress + failover VM | Instance **$25.00/month** after the **first 31 days free** per protected instance. Storage, transactions, data transfer, and failover/test-failover **compute still bill during those 31 days** | Leaving replication on past day 31 adds $25/month per VM. Failover creates a target VM you must delete | **First 31 days, short lab:** often **under ~$1–$2** if you replicate a small disk, do a brief B2s test failover (ASR needs at least two active vCPUs, so B1s is ineligible), and tear down (storage/egress vary). **After day 31:** add **$25/month** if still protected | [Site Recovery](https://azure.microsoft.com/en-us/pricing/details/site-recovery/) |
 | Azure Monitor / Log Analytics | Analytics Logs ingestion, East US | $2.30/GB ingestion; retention $0.10/GB-month after the included period (typically 31 days) | **First 5 GB/month Analytics Logs ingestion is free per billing account** | **$0** for a typical lab under the 5 GB grant | [Azure Monitor](https://azure.microsoft.com/en-us/pricing/details/monitor/) |
 
 **Author rules that follow from this table:** prefer Bastion **Developer** when a live Bastion lab is offered; treat Basic/Standard as a "see the bill, then delete" optional extra. Prefer App Service **F1** or **Linux B1** unless the exercise needs slots (then a short **S1** lab). Prefer Container Apps Consumption inside the monthly free grant. Never leave Backup protection or Site Recovery replication enabled overnight. Azure Firewall, VPN Gateway, and ExpressRoute remain **out of scope**.
@@ -1989,6 +1997,21 @@ Resolutions of the exercise/drill review (Jack Gable) and the pedagogy review
 The short list is in the 0.3 changelog.
 
 ## 14. Changelog
+
+- 0.3.9 (1 December 2026): Docs-only corrections from the batch 6 solutions review
+  (branch `author/bruce-b6-solutions-review`). (a) SPEC 10.7 Site Recovery row: the
+  example test failover VM is `Standard_B2s`, not `Standard_B1s`, because Site Recovery
+  needs at least two active vCPUs and 1 GiB RAM (Learn azure-to-azure-support-matrix);
+  the A16 e06 lab already uses B2s. (b) C3 capstone text now matches the built exercise:
+  no VMs, mandatory F1 Linux App Service (no VNet integration), Backup vault with a blob
+  policy, offline-graded with no `[LAB]`; A12 is background only. (c) A16 notes: the
+  `backupconfig` child exists only for Recovery Services vaults, the 2024-04-01 Recovery
+  Services vault also has `properties.securitySettings.softDeleteSettings`, and Backup
+  vaults use `properties.securitySettings.softDeleteSettings` (`state`,
+  `retentionDurationInDays`). Number 0.3.9 is provisional; PR #26 also takes the next
+  free number and the changelog is renumbered on merge. Unit-file findings from the same
+  review (A16 e04 vault region, e05 and e06 soft-delete wording, C3 README) are reported
+  to the owner and not changed here.
 
 - 0.3.8 (1 December 2026): Docs-only corrections from the batch 6 technical review of
   PR #23. (a) SPEC 10.7 backup row: the protected-instance fee is "billed at a monthly
