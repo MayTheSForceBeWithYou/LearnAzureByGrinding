@@ -27,13 +27,13 @@ Required `ANSWER.md` headings (exact lines):
 
 ## Verify
 
-From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* work. `verify-all.ps1` is the author tool; an untouched starter is supposed to fail it.
+From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* work (`ANSWER.md` headings). `verify-all.ps1` is the author tool; an untouched `[EXPLAIN]` starter is supposed to **pass** it (docs/AUTHORING-INFRA.md, section 7 "verify-all rules").
 
 ## Lab
 
 Optional. **Cost class:** Azure Site Recovery Azure-to-Azure (instance fee free **31 days**, then **$25/month**) plus replication storage, egress, and any failover/test-failover **compute**. `up.bicep` deploys a Recovery Services vault in **`targetLocation` default `westus2`** (lab-up overlays only `location`, so the vault stays out of the source region) with LRS `backupstorageconfig` and soft delete Enabled / 14 days. `deploySourceVm` default **false**. The source VM, if enabled, is Linux `Standard_B2s` in `.lab-env.json` location (course labs: East US), no public IP, SSH-key auth, empty NSGs, auto-shutdown 19:00 Eastern Standard Time. Cache storage is **not** in the template; create it in the source region in the portal when you enable replication. Example: `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeploySourceVm -SshPublicKeyPath ~/.ssh/id_ed25519.pub`. Do not put a key in `up.bicepparam`. Never commit a real key.
 
-Do **not** leave replication enabled overnight. Day 32 starts the instance fee. Cleanup test failover, disable replication, delete failed-over VMs, then tear down. Soft-delete on the vault still applies if Backup items exist; public regions cannot disable it. Sources: <https://learn.microsoft.com/azure/backup/backup-azure-delete-vault>, <https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about>.
+Do **not** leave replication enabled overnight. Day 32 starts the instance fee. Cleanup test failover, disable replication, delete failed-over VMs, then tear down the same day. If Backup items exist on the vault, including soft-deleted items, those items may need to be handled or purged before the vault can be deleted; check the delete result and the Learn page (do not assume which state blocks deletion). In Azure public regions you cannot disable soft delete. Sources: <https://learn.microsoft.com/azure/backup/backup-azure-delete-vault>, <https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about>.
 
 **Cost class (East US, USD, Retail Prices API, queried 2026-12-01 19:20 UTC).** Month = 730 hours. Official page: [Site Recovery](https://azure.microsoft.com/pricing/details/site-recovery/). The first **31 days** of the ASR instance fee are free per protected instance (SPEC 10.7 and that pricing page; the Retail API lists only the post-trial meter). Storage, transactions, egress, and failover compute **still bill during those 31 days**.
 

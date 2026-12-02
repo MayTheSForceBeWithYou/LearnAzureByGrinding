@@ -29,7 +29,7 @@ From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* wo
 
 Optional. **Cost class:** Recovery Services vault + Azure Backup VM protected instance (monthly) + Standard LRS backup storage, plus an optional Linux `Standard_B1s` VM. `up.bicep` deploys the vault (LRS `backupstorageconfig`, soft delete Enabled / 14 days, policy `pol-a16e05-vm`) with `deployProtectedVm` default **false**. There is no location override in `up.bicep`; lab-up overlays `.lab-env.json` location. A live backup needs the VM: Linux `Standard_B1s`, no public IP, SSH-key auth only, password auth off, empty NSGs, auto-shutdown 19:00 Eastern Standard Time. Pass `-DeployProtectedVm -SshPublicKeyPath` through lab-up. Example: `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeployProtectedVm -SshPublicKeyPath ~/.ssh/id_ed25519.pub`. Do not put a key in `up.bicepparam`. Never commit a real key.
 
-Do **not** leave protection enabled. Stop backup and delete backup data the same day. Soft-deleted items are kept **14 days** by default and **block vault deletion** until they expire. In Azure public regions you **cannot disable soft delete** from the portal or current clients. Sources: <https://learn.microsoft.com/azure/backup/backup-azure-delete-vault>, <https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about>.
+Do **not** leave protection enabled. Stop backup and delete backup data the same day. Soft-deleted items are kept **14 days** by default (configurable 14–180 days). A vault with items, including soft-deleted items, may need those items handled or purged before the vault can be deleted; check the delete result and the Learn page (do not assume which state blocks deletion). In Azure public regions you **cannot disable soft delete** from the portal or current clients. Sources: <https://learn.microsoft.com/azure/backup/backup-azure-delete-vault>, <https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about>.
 
 **Cost class (East US, USD, Retail Prices API, queried 2026-12-01 19:20 UTC).** Month = 730 hours. Official pages: [Backup](https://azure.microsoft.com/pricing/details/backup/), [Linux VMs](https://azure.microsoft.com/pricing/details/virtual-machines/linux/), [Managed Disks](https://azure.microsoft.com/pricing/details/managed-disks/).
 
@@ -44,7 +44,7 @@ Queries (all `currencyCode=USD`, `https://prices.azure.com/api/retail/prices?$fi
 
 | Combination | Notes |
 |---|---|
-| Vault only (`deployProtectedVm=false`, no protection) | Vault itself is not a listed consumption meter here. Soft-delete leftovers still block delete. |
+| Vault only (`deployProtectedVm=false`, no protection) | Vault itself is not a listed consumption meter here. If the vault has items, including soft-deleted items, check the delete result and the Learn page; those items may need to be handled or purged first. |
 | Enable backup on the B1s VM | **Up to ~$10 in the month you protect a VM**, plus cents of LRS storage for a small disk. The instance fee is **monthly**, not hourly (SPEC 10.7). |
 | B1s Linux + S4 disk (VM running, no backup) | ~$0.0125/hour, ~$9.13/730 h |
 
