@@ -13,7 +13,7 @@ param tags object = {
 }
 
 resource group 'Microsoft.ContainerInstance/containerGroups@2023-05-01' = {
-  name: 'aci-a13e04-lab'
+  name: 'aci-a13e04-${uniqueString(resourceGroup().id)}'
   location: location
   tags: tags
   properties: {

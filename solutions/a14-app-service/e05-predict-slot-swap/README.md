@@ -20,7 +20,7 @@ The swap in this question is **staging → production** (production is the targe
 
 ## Fixtures
 
-`fixtures/production-appsettings.json` and `fixtures/staging-appsettings.json` are constructed in the shape of `az webapp config appsettings list` (add `--slot staging` for the slot). Command reference: <https://learn.microsoft.com/cli/azure/webapp/config/appsettings#az-webapp-config-appsettings-list>. Subscription IDs are all-zero (see `fixtures/NOTE.md`). `slotSetting: true` is the CLI flag for a sticky setting.
+`fixtures/production-appsettings.json` and `fixtures/staging-appsettings.json` are constructed in the shape of `az webapp config appsettings list` (add `--slot staging` for the slot). Command reference: <https://learn.microsoft.com/cli/azure/webapp/config/appsettings#az-webapp-config-appsettings-list>. That CLI shape is `name` / `value` / `slotSetting` only (see `fixtures/NOTE.md`); there are no subscription IDs to zero. `slotSetting: true` is the CLI flag for a sticky setting.
 
 For each heading, write the **value after the swap**. Under **Which settings follow the content** / **Which settings stay with the slot**, name the settings.
 

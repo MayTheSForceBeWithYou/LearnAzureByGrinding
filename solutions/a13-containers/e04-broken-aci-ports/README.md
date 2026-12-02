@@ -6,7 +6,7 @@ The container group publishes public TCP **8080** while the container listens on
 
 ## Constraints
 
-- Keep the Linux public container group named `aci-a13e04-*` and a container that lists port **80**.
+- Keep the Linux public container group named `aci-a13e04-${uniqueString(resourceGroup().id)}` (prefix `aci-a13e04-`; not a static name) and a container that lists port **80**.
 - The group's `ipAddress.ports` must include **80** and must not include **8080**. Every group IP port must also appear on the container.
 - External clients reach a container only when the port is on **both** the group IP and the container. Source: <https://learn.microsoft.com/azure/container-instances/container-instances-container-groups> (Networking) and <https://learn.microsoft.com/azure/container-instances/container-instances-reference-yaml> (container `ports`: "must also be set in group ipAddress property").
 - Graded in Pester. Do not add a PSRule suppression.

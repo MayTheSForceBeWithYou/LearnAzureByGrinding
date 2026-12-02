@@ -6,7 +6,7 @@ Change the existing Container App so it can scale to zero, cap at five replicas,
 
 > **This starter is supposed to fail its tests, on purpose.** A Bicep or ARM starter is valid and it compiles. A CLI/PowerShell drill starter is valid PowerShell and it parses. The resources, property changes, or commands you must write are not there yet, so the tests fail. There are no placeholder resources, and nothing to uncomment or delete to make the tests pass.
 
-The starter already has Consumption environment `cae-a13e03-*` and app `ca-a13e03-*` on image `mcr.microsoft.com/k8se/quickstart:latest`, target port 80. Edit `properties.template.scale`.
+The starter already ships a complete Consumption environment `cae-a13e03-*` and app `ca-a13e03-*` on image `mcr.microsoft.com/k8se/quickstart:latest`, target port 80. Change the existing `properties.template.scale` object in that template. Do not replace the environment or the app.
 
 ## Constraints
 

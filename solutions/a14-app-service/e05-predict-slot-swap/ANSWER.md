@@ -1,6 +1,6 @@
 # a14-e05-predict-slot-swap
 
-Fixtures are constructed (all-zero subscription IDs). See `fixtures/NOTE.md`. Swap: **app settings follow the content** unless they are slot-specific (sticky). Sticky settings stay with the slot. Source: <https://learn.microsoft.com/azure/app-service/deploy-staging-slots> (Which settings are swapped: "App settings (can be configured to stick to a slot)"). `slotConfigNames` lists `DB_HOST` and `SLOT_ROLE`. `FEATURE_FLAG` is not in that list.
+Fixtures are constructed in the `az webapp config appsettings list` shape (`name` / `value` / `slotSetting`; no subscription IDs). See `fixtures/NOTE.md`. Swap: **app settings follow the content** unless they are slot-specific (sticky). Sticky settings stay with the slot. Source: <https://learn.microsoft.com/azure/app-service/deploy-staging-slots> (Which settings are swapped: "App settings (can be configured to stick to a slot)"). `slotConfigNames` lists `DB_HOST` and `SLOT_ROLE`. `FEATURE_FLAG` is not in that list.
 
 The swap is staging into production.
 
