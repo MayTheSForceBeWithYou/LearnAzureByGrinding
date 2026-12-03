@@ -19,11 +19,11 @@ $exerciseId = 'a16-e06-site-recovery-failover'
 $rgName = Get-LabResourceGroupName -Prefix $LabEnv.prefix -ExerciseId $exerciseId
 
 Write-Warning @"
-A16 e06 teardown order (do this before the group delete, or the vault delete fails):
+A16 e06 teardown order (do this before the group delete, or the vault delete may fail):
 1. Cleanup test failover if one is running (deletes the test VMs; replication continues until you disable it).
 2. Disable replication for every replicated item. Do not leave Azure-to-Azure replication running overnight: after 31 days the instance fee is `$25/month plus storage, egress, and any failover compute.
 3. Delete failed-over or test VMs in the target region (westus2) if they exist.
-4. Soft-deleted backup items (if you also enabled Backup on the vault) are kept 14 days and block vault deletion. In Azure public regions you cannot disable soft delete. Source: https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about
+4. Soft-deleted backup items (if you also enabled Backup on the vault) are kept 14 days by default (configurable 14–180 days). A vault with items, including soft-deleted items, may need those items handled or purged before the vault can be deleted; check the delete result and the Learn page. In Azure public regions you cannot disable soft delete. Source: https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about
 5. Then request group delete. Confirm leftovers with: pwsh -File ../../../scripts/lab/lab-sweep.ps1
 See also https://learn.microsoft.com/azure/backup/backup-azure-delete-vault (disable replication for Azure Site Recovery replicated items before vault deletion).
 "@

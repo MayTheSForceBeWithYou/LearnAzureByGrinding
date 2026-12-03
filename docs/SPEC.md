@@ -1990,6 +1990,23 @@ The short list is in the 0.3 changelog.
 
 ## 14. Changelog
 
+- 0.3.11 (2 December 2026): Five unit defects fixed (A13/A14/A16/C3) and the matching
+  `solutions/` sync. (1) C3 e01 README: teardown is same-day when the Backup vault has
+  no protected items or backup data (Learn: create-manage-backup-vault, Delete a Backup
+  vault); soft-delete retention is 14 days by default, configurable 14 to 180 days.
+  (2) A13 e06, A14 e05, A16 e04 and A16 e06 READMEs: an untouched PORTAL, PREDICT or
+  EXPLAIN starter is supposed to **pass** verify-all (AUTHORING-INFRA section 7,
+  verify-all rules); the A14 e07 README cites the same section. (3) A16 e04 uses two
+  Recovery Services vaults: `rsv-a16e04-backup` in eastus, the same region as the VM
+  (Learn: IaaS VM backup support matrix, back up to a different region not
+  supported), and `rsv-a16e04-asr` in westus2, the target region (A2A: any region
+  except the source). (4) A16 e04 `replicated-item.json` drops the invented
+  `automaticFailover` property and moves `recoveryAzureResourceGroupId` under the A2A
+  `providerSpecificDetails` (Learn REST: ReplicationProtectedItem). (5) A16 e05 and e06
+  README and `down.ps1`: neutral soft-delete wording; a vault with items, including
+  soft-deleted items, may need them handled or purged before deletion (Learn's
+  delete-vault and enhanced-soft-delete pages disagree). A16 e04/e05/e06 solution
+  ANSWER and NOTES and the C3 e01 NOTES teardown note updated to match.
 - 0.3.10 (1 December 2026): A13/A14 starter fixes from PR #26 and the matching
   `solutions/` sync, so verify-all fidelity is green. A14 e07 (`[PORTAL]`) README now
   says an untouched PORTAL starter is supposed to **pass** verify-all (AUTHORING-INFRA

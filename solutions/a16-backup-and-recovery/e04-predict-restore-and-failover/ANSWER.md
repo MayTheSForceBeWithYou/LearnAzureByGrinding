@@ -1,9 +1,9 @@
 # a16-e04-predict-restore-and-failover
 
-Fixtures are constructed (all-zero IDs). See `fixtures/NOTE.md`. Source VM region in the fixtures is **eastus**. Vault/target is **westus2**.
+Fixtures are constructed (all-zero IDs). See `fixtures/NOTE.md`. Source VM region in the fixtures is **eastus**. The Backup half uses Recovery Services vault `rsv-a16e04-backup` in **eastus** (same region as the VM). The Site Recovery half uses a separate Recovery Services vault `rsv-a16e04-asr` in **westus2**, which is also the target region.
 
 ## Create new VM restore region
-**eastus.** Create a new VM must be in the same region as the source VM, not the vault region. Source: <https://learn.microsoft.com/azure/backup/backup-azure-restore-vms> (Restore options).
+**eastus.** Create a new VM must be in the same region as the source VM. Source: <https://learn.microsoft.com/azure/backup/backup-azure-restore-vms> (Restore options). The backup vault `rsv-a16e04-backup` is in eastus too, because Azure Backup requires the VM and its Recovery Services vault to be in the same region (<https://learn.microsoft.com/azure/backup/backup-support-matrix-iaas>, "Back up the VM to a different region": Not supported). The westus2 vault `rsv-a16e04-asr` is the Site Recovery vault and plays no part in a Backup restore.
 
 ## Replace existing if the VM is gone
 **Cannot.** Replace existing requires the current VM to exist. If it has been deleted, that option cannot be used. Same page.

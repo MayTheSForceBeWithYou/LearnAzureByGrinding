@@ -6,4 +6,8 @@
 
 **Alternatives.** Portal-only enable backup is valid; the CLI command is the one the README names. Restore disk then build a VM from the template is valid if Create a new VM is not used.
 
-**The usual mistake.** Enabling protection in Bicep (starts the monthly meter on deploy), leaving the vault with backup items so `lab-down` cannot delete the group, or inventing CLI JSON.
+**Soft delete and teardown (review).** Soft delete is on by default in public regions, cannot be turned off, and keeps deleted items 14 days by default (14 to 180, first 14 days free). Learn is inconsistent on what that does to deleting the vault: `backup-azure-delete-vault` says a vault holding soft-deleted items cannot be deleted until they expire, while `backup-azure-enhanced-soft-delete-about` says such a vault can be deleted and moves to a soft-deleted state. Do not promise either outcome; plan for a delayed clean teardown and run `lab-sweep.ps1` afterwards. The README and `down.ps1` use this neutral wording (SPEC 0.3.11).
+
+**Cost note for the optional lab (review).** Do not enable protection unless you will tear down the same day. Instant-restore snapshots of the VM are operational backups: they are not covered by the free 14 soft-delete days and keep billing as snapshot storage until deleted (soft-deleted operational backups are not cleaned automatically if the vault is also soft-deleted and must be deleted by hand). The protected-instance fee is monthly, prorated by day, never hourly, and the Retail API lists $10.00/month for the Azure VM meter (the official page also lists a 50 GB and under tier, so a 30 GB lab VM may bill less; not verified).
+
+**The usual mistake.** Enabling protection in Bicep (starts the monthly meter on deploy), leaving protection on so the vault cannot be cleaned up promptly, or inventing CLI JSON.

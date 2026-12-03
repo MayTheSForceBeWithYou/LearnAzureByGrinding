@@ -12,12 +12,25 @@ param tags object = {
   expires: '2026-12-31T00:00:00Z'
 }
 
-@description('Vault region in this constructed scenario (not the source VM region).')
-param vaultLocation string = 'westus2'
+@description('Backup vault region in this constructed scenario (same region as the source VM). A Recovery Services vault that protects a VM must be in the VM region.')
+param backupVaultLocation string = 'eastus'
 
-resource vault 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
-  name: 'rsv-a16e04-vault'
-  location: vaultLocation
+@description('Site Recovery vault region in this constructed scenario (must not be the source VM region).')
+param siteRecoveryVaultLocation string = 'westus2'
+
+resource backupVault 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
+  name: 'rsv-a16e04-backup'
+  location: backupVaultLocation
+  tags: tags
+  sku: {
+    name: 'RS0'
+    tier: 'Standard'
+  }
+}
+
+resource siteRecoveryVault 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
+  name: 'rsv-a16e04-asr'
+  location: siteRecoveryVaultLocation
   tags: tags
   sku: {
     name: 'RS0'
@@ -26,7 +39,7 @@ resource vault 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
 }
 
 resource policy 'Microsoft.RecoveryServices/vaults/backupPolicies@2024-04-01' = {
-  parent: vault
+  parent: backupVault
   name: 'pol-a16e04-vm'
   properties: {
     backupManagementType: 'AzureIaasVM'
@@ -56,5 +69,6 @@ resource policy 'Microsoft.RecoveryServices/vaults/backupPolicies@2024-04-01' = 
 }
 
 output location string = location
-output vaultLocation string = vaultLocation
+output backupVaultLocation string = backupVaultLocation
+output siteRecoveryVaultLocation string = siteRecoveryVaultLocation
 output tags object = tags
