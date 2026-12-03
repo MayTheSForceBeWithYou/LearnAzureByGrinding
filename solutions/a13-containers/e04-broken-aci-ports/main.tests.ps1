@@ -7,10 +7,11 @@ BeforeAll {
 }
 
 Describe 'a13-e04-broken-aci-ports' {
-    It 'still declares a Linux public ACI group named aci-a13e04-* with a container port 80' {
+    It 'still declares a Linux public ACI group named aci-a13e04-* with uniqueString and a container port 80' {
         $groups = @(Get-TemplateResources -Template $template -Type 'Microsoft.ContainerInstance/containerGroups')
         $groups.Count | Should -Be 1
         "$($groups[0].Name)" | Should -Match 'aci-a13e04'
+        "$($groups[0].Name)" | Should -Match 'uniqueString'
         "$($groups[0].Resource.properties.osType)" | Should -Be 'Linux'
         "$($groups[0].Resource.properties.ipAddress.type)" | Should -Be 'Public'
         $containers = @($groups[0].Resource.properties.containers)

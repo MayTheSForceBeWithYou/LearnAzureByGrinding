@@ -1990,6 +1990,22 @@ The short list is in the 0.3 changelog.
 
 ## 14. Changelog
 
+- 0.3.10 (1 December 2026): A13/A14 starter fixes from PR #26 and the matching
+  `solutions/` sync, so verify-all fidelity is green. A14 e07 (`[PORTAL]`) README now
+  says an untouched PORTAL starter is supposed to **pass** verify-all (AUTHORING-INFRA
+  starter-state table: PREDICT, EXPLAIN, WHATIF, PORTAL compile and pass any shipped
+  Pester). A14 e06 lab: custom-domain TLS is two deployments run by `up.ps1`
+  (hostname binding without TLS, then managed certificate and SNI binding); the DNS
+  CNAME and `asuid` TXT must exist first (Learn: custom domain tutorial, free managed
+  certificate prerequisites, SNI binding). A14 e05 fixtures are in the
+  `az webapp config appsettings list` shape (`name` / `value` / `slotSetting`, no
+  subscription IDs). A13 e03 stays a whole-file `[MODIFY]`; its README now says the
+  starter is a complete template and the work is the existing `properties.template.scale`
+  object. A13 r01 tests also check the container group's `tags`. A13 e04 uses
+  `aci-a13e04-${uniqueString(resourceGroup().id)}`; the solution fixes only the group
+  IP port (8080 to 80). Solution `NOTES.md` / `ANSWER.md` text for A14 e05, A14 e06 and
+  A13 e04 updated to match.
+
 - 0.3.8 (1 December 2026): Docs-only corrections from the batch 6 technical review of
   PR #23. (a) SPEC 10.7 backup row: the protected-instance fee is "billed at a monthly
   rate, prorated by day, never hourly"; a short lab is billed at least a day's

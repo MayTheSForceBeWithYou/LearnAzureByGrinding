@@ -15,3 +15,5 @@ param linuxFxVersion = 'NODE|24-lts'
 param customHostName = ''
 
 param deployCustomDomain = false
+
+param deployManagedCertificate = false

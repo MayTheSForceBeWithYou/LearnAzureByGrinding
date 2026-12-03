@@ -30,5 +30,9 @@ Describe 'a13-r01-aci-environment-variable' {
         } else {
             ($tagDefault | ConvertTo-Json -Compress) | Should -Match 'course'
         }
+        $tagsJson = $groups[0].Resource.tags | ConvertTo-Json -Depth 8 -Compress
+        $usesParam = $tagsJson -match "parameters\('tags'\)"
+        $usesUnion = $tagsJson -match 'union\('
+        ($usesParam -or $usesUnion) | Should -BeTrue
     }
 }

@@ -25,7 +25,16 @@ From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* wo
 
 Optional. **Cost class:** App Service plan B1 Basic. An **empty plan still bills**. Tear down the same day.
 
-`up.bicep` deploys Linux B1 and the app on the default host. Pass `-DeployCustomDomain -CustomHostName az104-lab.skopekreep.com` through lab-up **after** you have created the CNAME and `asuid.az104-lab` TXT at your own DNS host. Example: `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeployCustomDomain -CustomHostName az104-lab.skopekreep.com`. Default `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path .` does not bind a custom domain.
+`up.bicep` deploys Linux B1 and the app on the default host. Custom-domain TLS is **not** one deployment: App Service will not issue a managed certificate until the hostname is already mapped, and it will not map the hostname until DNS exists.
+
+1. Default (plan + app only; no hostname, no cert): `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path .`. Note the `appName`, `defaultHostName`, and `customDomainVerificationId` outputs.
+2. **DNS prerequisite (at your own DNS host, not in this repo).** For the subdomain `az104-lab.skopekreep.com` create:
+   - **CNAME** `az104-lab` → `<appName>.azurewebsites.net` (the `defaultHostName` output)
+   - **TXT** `asuid.az104-lab` → the `customDomainVerificationId` output
+   Wait until both records resolve. Do not pass `-DeployCustomDomain` until they do. Subdomain CNAME + `asuid` TXT: <https://learn.microsoft.com/azure/app-service/app-service-web-tutorial-custom-domain> (Subdomain, CNAME record table; Domain validation). Managed-certificate prerequisite: map the domain to the app first — <https://learn.microsoft.com/azure/app-service/configure-ssl-certificate> (Prerequisites, "For free certificates only": "Map the domain where you want the certificate to App Service"). Subdomain CNAME must point **directly** at `*.azurewebsites.net` (same page, Subdomain). After the certificate exists you still add an SNI binding: <https://learn.microsoft.com/azure/app-service/configure-ssl-bindings> (Add the binding).
+3. Then: `pwsh -File ../../../scripts/lab/lab-up.ps1 -Path . -DeployCustomDomain -CustomHostName az104-lab.skopekreep.com`
+
+   lab-up forwards that switch into `up.ps1`, which runs **two** deployments in order: hostname binding without TLS, then the managed certificate and SNI binding. Putting the cert and the SNI binding in the same first deployment fails until the CNAME and `asuid` TXT exist and the hostname is already on the app.
 
 **Cost class (East US, USD, Retail Prices API, queried 2026-12-01 03:37:43 UTC).** Month = 730 hours. Official pages: [App Service Linux](https://azure.microsoft.com/pricing/details/app-service/linux/), [App Service Windows](https://azure.microsoft.com/pricing/details/app-service/windows/). SNI TLS is free; IP-based TLS is a separate hourly charge (not used here). Source: <https://learn.microsoft.com/azure/app-service/overview-hosting-plans> (Cost of App Service plans).
 
