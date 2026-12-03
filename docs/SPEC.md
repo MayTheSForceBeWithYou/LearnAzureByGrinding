@@ -1998,6 +1998,22 @@ The short list is in the 0.3 changelog.
 
 ## 14. Changelog
 
+- 0.3.10 (1 December 2026): A13/A14 starter fixes from PR #26 and the matching
+  `solutions/` sync, so verify-all fidelity is green. A14 e07 (`[PORTAL]`) README now
+  says an untouched PORTAL starter is supposed to **pass** verify-all (AUTHORING-INFRA
+  starter-state table: PREDICT, EXPLAIN, WHATIF, PORTAL compile and pass any shipped
+  Pester). A14 e06 lab: custom-domain TLS is two deployments run by `up.ps1`
+  (hostname binding without TLS, then managed certificate and SNI binding); the DNS
+  CNAME and `asuid` TXT must exist first (Learn: custom domain tutorial, free managed
+  certificate prerequisites, SNI binding). A14 e05 fixtures are in the
+  `az webapp config appsettings list` shape (`name` / `value` / `slotSetting`, no
+  subscription IDs). A13 e03 stays a whole-file `[MODIFY]`; its README now says the
+  starter is a complete template and the work is the existing `properties.template.scale`
+  object. A13 r01 tests also check the container group's `tags`. A13 e04 uses
+  `aci-a13e04-${uniqueString(resourceGroup().id)}`; the solution fixes only the group
+  IP port (8080 to 80). Solution `NOTES.md` / `ANSWER.md` text for A14 e05, A14 e06 and
+  A13 e04 updated to match.
+
 - 0.3.9 (1 December 2026): Docs-only corrections from the batch 6 solutions review
   (branch `author/bruce-b6-solutions-review`). (a) SPEC 10.7 Site Recovery row: the
   example test failover VM is `Standard_B2s`, not `Standard_B1s`, because Site Recovery
@@ -2008,8 +2024,8 @@ The short list is in the 0.3 changelog.
   `backupconfig` child exists only for Recovery Services vaults, the 2024-04-01 Recovery
   Services vault also has `properties.securitySettings.softDeleteSettings`, and Backup
   vaults use `properties.securitySettings.softDeleteSettings` (`state`,
-  `retentionDurationInDays`). Number 0.3.9 is provisional; PR #26 also takes the next
-  free number and the changelog is renumbered on merge. Unit-file findings from the same
+  `retentionDurationInDays`). Number 0.3.9 is kept: PR #26 merged first as 0.3.10, so
+  the entries stay in number order (newest number first). Unit-file findings from the same
   review (A16 e04 vault region, e05 and e06 soft-delete wording, C3 README) are reported
   to the owner and not changed here.
 

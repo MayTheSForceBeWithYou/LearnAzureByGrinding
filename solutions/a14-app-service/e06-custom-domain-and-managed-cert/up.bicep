@@ -12,12 +12,16 @@ param linuxFxVersion string = 'NODE|24-lts'
 @description('Custom hostname to bind. Empty means default azurewebsites.net host only. Live path: az104-lab.skopekreep.com.')
 param customHostName string = ''
 
-@description('When true, emit hostNameBinding and App Service managed certificate for customHostName. DNS CNAME and asuid TXT stay at the student DNS host.')
+@description('When true, map customHostName as a hostname binding without TLS. DNS CNAME and asuid TXT must already exist at the student DNS host.')
 param deployCustomDomain bool = false
+
+@description('When true with deployCustomDomain, emit the App Service managed certificate and SNI binding. Requires the hostname to already be mapped.')
+param deployManagedCertificate bool = false
 
 var planName = 'asp-a14e06-${uniqueString(resourceGroup().id)}'
 var appName = 'app-a14e06-${uniqueString(resourceGroup().id)}'
-var bindCustom = deployCustomDomain && !empty(customHostName)
+var mapHost = deployCustomDomain && !empty(customHostName)
+var bindSsl = mapHost && deployManagedCertificate
 
 resource plan 'Microsoft.Web/serverfarms@2023-12-01' = {
   name: planName
@@ -53,7 +57,7 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
   }
 }
 
-resource managedCert 'Microsoft.Web/certificates@2024-04-01' = if (bindCustom) {
+resource managedCert 'Microsoft.Web/certificates@2024-04-01' = if (bindSsl) {
   name: customHostName
   location: location
   tags: tags
@@ -63,18 +67,24 @@ resource managedCert 'Microsoft.Web/certificates@2024-04-01' = if (bindCustom) {
   }
 }
 
-resource hostBind 'Microsoft.Web/sites/hostNameBindings@2024-04-01' = if (bindCustom) {
+resource hostBind 'Microsoft.Web/sites/hostNameBindings@2024-04-01' = if (mapHost) {
   parent: app
   name: customHostName
-  properties: {
+  properties: union({
+    siteName: app.name
+    hostNameType: 'Verified'
+  }, bindSsl ? {
     sslState: 'SniEnabled'
     thumbprint: managedCert!.properties.thumbprint
-  }
+  } : {})
 }
 
 output location string = location
 output planName string = plan.name
 output appName string = app.name
+output defaultHostName string = app.properties.defaultHostName
+output customDomainVerificationId string = app.properties.customDomainVerificationId
 output customHostName string = customHostName
 output deployCustomDomain bool = deployCustomDomain
+output deployManagedCertificate bool = deployManagedCertificate
 output linuxFxVersion string = linuxFxVersion
