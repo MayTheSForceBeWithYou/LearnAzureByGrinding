@@ -43,4 +43,4 @@ If you actually create the three resources, delete the resource group the same d
 
 ## Verify
 
-From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* work. `verify-all.ps1` is the author tool; an untouched starter is supposed to fail it.
+From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* work (`ANSWER.md` headings). `verify-all.ps1` is the author tool; an untouched `[PORTAL]` starter is supposed to **pass** it (docs/AUTHORING-INFRA.md, section 7 "verify-all rules").

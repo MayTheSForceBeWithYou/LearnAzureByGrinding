@@ -19,9 +19,9 @@ $exerciseId = 'a16-e05-backup-and-restore-vm'
 $rgName = Get-LabResourceGroupName -Prefix $LabEnv.prefix -ExerciseId $exerciseId
 
 Write-Warning @"
-A16 e05 teardown order (do this before the group delete, or the vault delete fails):
+A16 e05 teardown order (do this before the group delete, or the vault delete may fail):
 1. Stop backup and delete backup data for every protected item (az backup protection disable --delete-backup-data). Items stay soft-deleted.
-2. Soft-deleted backup items are kept 14 days by default and block vault deletion until they expire (or the vault itself is soft-deleted). In Azure public regions you cannot disable soft delete from the portal or current clients. Source: https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about
+2. Soft-deleted backup items are kept 14 days by default (configurable 14–180 days). A vault with items, including soft-deleted items, may need those items handled or purged before the vault can be deleted; check the delete result and the Learn page. In Azure public regions you cannot disable soft delete from the portal or current clients. Source: https://learn.microsoft.com/azure/backup/backup-azure-enhanced-soft-delete-about
 3. Delete restored VMs/disks you created. Then request group delete.
 4. Confirm leftovers with: pwsh -File ../../../scripts/lab/lab-sweep.ps1
 See also https://learn.microsoft.com/azure/backup/backup-azure-delete-vault

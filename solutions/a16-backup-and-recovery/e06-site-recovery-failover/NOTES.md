@@ -6,4 +6,6 @@
 
 **Alternatives.** Zonal DR (same region) would allow the vault in the source region; this exercise is cross-region A2A. An A2A sandbox module with exercises was not found this run; the default path is the intro training module (no lab units) plus the A2A tutorial.
 
+**Teardown.** Cleanup test failover, disable replication, delete failed-over VMs, then delete the group the same day. If Backup items (including soft-deleted ones) exist on the vault, they may need to be handled or purged before the vault delete succeeds; Learn is inconsistent on whether soft-deleted items block it, so the README and `down.ps1` use neutral wording (SPEC 0.3.11) and you should check the delete result and run `lab-sweep.ps1`.
+
 **The usual mistake.** Putting the vault in East US with the source VM, using B1s, leaving replication on overnight, or skipping test-failover cleanup.

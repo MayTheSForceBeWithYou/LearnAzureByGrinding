@@ -6,11 +6,16 @@ Read `main.bicep` and the **constructed** fixtures. Predict restore outcomes for
 
 ## Topology
 
-Vault `rsv-a16e04-vault` is in `westus2` (`vaultLocation`). The source VM in the fixtures is in **eastus**. Policy `pol-a16e04-vm` is AzureIaasVM V1 Daily. Azure-to-Azure Site Recovery does not put the vault in the source region. Source: <https://learn.microsoft.com/azure/site-recovery/azure-to-azure-tutorial-enable-replication> ("Create a Recovery Services vault in any region, except in the source region from which you want to replicate VMs.").
+Two Recovery Services vaults:
+
+- Backup vault `rsv-a16e04-backup` is in `eastus` (`backupVaultLocation`), the same region as source VM `vm-a16e04`. A Recovery Services vault that protects a VM must be in the VM's region. Source: <https://learn.microsoft.com/azure/backup/backup-support-matrix-iaas> (Supported backup actions: "Back up the VM to a different region" is not supported. "The VM and Recovery Services vault must be in the same region.").
+- Site Recovery vault `rsv-a16e04-asr` is in `westus2` (`siteRecoveryVaultLocation`). Azure-to-Azure Site Recovery does not put the vault in the source region. Source: <https://learn.microsoft.com/azure/site-recovery/azure-to-azure-tutorial-enable-replication> ("Create a Recovery Services vault in any region, except in the source region from which you want to replicate VMs.").
+
+Policy `pol-a16e04-vm` is AzureIaasVM V1 Daily on the Backup vault.
 
 ## Fixtures
 
-`fixtures/restore-points.json` and `fixtures/replicated-item.json` are constructed (all-zero IDs; see `fixtures/NOTE.md`). They imitate `az backup recoverypoint list` and a Site Recovery replicated-item payload. Command reference: <https://learn.microsoft.com/cli/azure/backup/recoverypoint>.
+`fixtures/restore-points.json` and `fixtures/replicated-item.json` are constructed (all-zero IDs; see `fixtures/NOTE.md`). They imitate `az backup recoverypoint list` and a Site Recovery replicated-item payload. Command reference: <https://learn.microsoft.com/cli/azure/backup/recoverypoint>. The replicated-item fixture uses documented `ReplicationProtectedItem` properties only (see <https://learn.microsoft.com/rest/api/site-recovery/replication-protected-items/get>).
 
 | Restore point | Time (UTC) | Tier in the fixture |
 |---|---|---|
@@ -39,4 +44,4 @@ Required `ANSWER.md` headings (exact lines):
 
 ## Verify
 
-From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* work. `verify-all.ps1` is the author tool; an untouched starter is supposed to fail it.
+From this folder: `pwsh -File ../../../scripts/check.ps1`. That grades *your* work (`ANSWER.md` headings). `verify-all.ps1` is the author tool; an untouched `[PREDICT]` starter is supposed to **pass** it (docs/AUTHORING-INFRA.md, section 7 "verify-all rules").

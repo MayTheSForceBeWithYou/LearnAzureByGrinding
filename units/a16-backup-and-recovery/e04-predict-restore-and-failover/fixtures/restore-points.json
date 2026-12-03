@@ -1,6 +1,6 @@
 [
   {
-    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a16e04/providers/Microsoft.RecoveryServices/vaults/rsv-a16e04-vault/backupFabrics/Azure/protectionContainers/IaasVMContainer;iaasvmcontainerv2;rg-a16e04;vm-a16e04/protectedItems/VM;iaasvmcontainerv2;rg-a16e04;vm-a16e04/recoveryPoints/00000000-0000-0000-0000-000000000001",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a16e04/providers/Microsoft.RecoveryServices/vaults/rsv-a16e04-backup/backupFabrics/Azure/protectionContainers/IaasVMContainer;iaasvmcontainerv2;rg-a16e04;vm-a16e04/protectedItems/VM;iaasvmcontainerv2;rg-a16e04;vm-a16e04/recoveryPoints/00000000-0000-0000-0000-000000000001",
     "name": "00000000-0000-0000-0000-000000000001",
     "properties": {
       "objectType": "IaasVMRecoveryPoint",
@@ -18,7 +18,7 @@
     }
   },
   {
-    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a16e04/providers/Microsoft.RecoveryServices/vaults/rsv-a16e04-vault/backupFabrics/Azure/protectionContainers/IaasVMContainer;iaasvmcontainerv2;rg-a16e04;vm-a16e04/protectedItems/VM;iaasvmcontainerv2;rg-a16e04;vm-a16e04/recoveryPoints/00000000-0000-0000-0000-000000000002",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-a16e04/providers/Microsoft.RecoveryServices/vaults/rsv-a16e04-backup/backupFabrics/Azure/protectionContainers/IaasVMContainer;iaasvmcontainerv2;rg-a16e04;vm-a16e04/protectedItems/VM;iaasvmcontainerv2;rg-a16e04;vm-a16e04/recoveryPoints/00000000-0000-0000-0000-000000000002",
     "name": "00000000-0000-0000-0000-000000000002",
     "properties": {
       "objectType": "IaasVMRecoveryPoint",
