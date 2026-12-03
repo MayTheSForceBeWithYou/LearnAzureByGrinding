@@ -3,7 +3,7 @@
 Fixtures are constructed (all-zero IDs). See `fixtures/NOTE.md`. Source VM region in the fixtures is **eastus**. Vault/target is **westus2**.
 
 ## Create new VM restore region
-**eastus.** Create a new VM must be in the same region as the source VM, not the vault region. Source: <https://learn.microsoft.com/azure/backup/backup-azure-restore-vms> (Restore options).
+**eastus.** Create a new VM must be in the same region as the source VM. Source: <https://learn.microsoft.com/azure/backup/backup-azure-restore-vms> (Restore options). Caveat about the scenario: in a real subscription an Azure Backup vault must be in the same region as the VM it protects (<https://learn.microsoft.com/azure/backup/backup-azure-arm-vms-prepare>, "the vault must be in the same region as the data source"), so a westus2 vault holding recovery points for an eastus VM is a teaching simplification. The westus2 vault matches the Site Recovery vault placement, not Backup. The answer (eastus, the source VM's region) is the same either way.
 
 ## Replace existing if the VM is gone
 **Cannot.** Replace existing requires the current VM to exist. If it has been deleted, that option cannot be used. Same page.
